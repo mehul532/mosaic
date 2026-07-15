@@ -1,0 +1,77 @@
+# Implementation status
+
+This file separates what exists in the repository today from the longer
+operational work in the 10–12 week roadmap. It prevents scaffold completion or
+synthetic smoke scores from being presented as production results.
+
+## Implemented and verified
+
+- Versioned Pydantic evidence, claim, report, run, and API contracts.
+- Stable content-derived ids and canonical 10-digit CIK handling.
+- Rate-aware SEC client with required contact identity, retries, a hard
+  10-request/second ceiling, and path-traversal rejection.
+- Section-aware filing HTML normalization, table preservation, and Company
+  Facts XBRL normalization retaining unit, period, accession, form, and frame.
+- Decimal calculation registry with evidence-preserving growth and margin
+  formulas.
+- Credential-free hybrid retrieval baseline exposing lexical, dense, RRF, and
+  reranker scores/ranks.
+- Typed claim verification for citation presence, company boundary, structured
+  numeric values, exact quotes, semantic support, and analysis labels.
+- Real LangGraph `StateGraph` with four parallel specialists, atomic claim fan-
+  out, verdict aggregation, and a hard three-revision cap.
+- FastAPI health, create-run, result, and run-event endpoints with explicit
+  browser-origin allowlisting.
+- Deterministic eval runner, retrieval/verifier metrics, CI smoke manifest, and
+  a GitHub Actions backend/frontend gate.
+- PostgreSQL 16 + pgvector schema for immutable artifacts, hybrid evidence,
+  runs, events, and calibration predictions.
+- Docker runtime for the API and a local Postgres/pgvector service definition.
+- Responsive React analyst workbench with query input, four-lens memo, claim
+  audit, evidence-method inspection, partial-result states, and local demo data.
+- Private deployed frontend at
+  `https://mosaic-equity-research.mehulgarg596.chatgpt.site`.
+
+## Deliberately synthetic or local-only
+
+- `demo_evidence()` and `evals/golden/smoke.jsonl` are synthetic fixtures. Their
+  1.0 Recall@5/MRR result validates plumbing only and is not a quality claim.
+- `DeterministicModelProvider`, `HashingEmbedder`, `LexicalCrossEncoder`, and
+  `LexicalEntailmentVerifier` make the entire graph testable without credentials;
+  they are baselines, not production model choices.
+- The default API uses in-memory evidence and run stores. The SQL schema exists,
+  but the runtime PostgreSQL repository/checkpointer has not yet replaced them.
+- The deployed frontend contains the verified demo and expects a separately
+  deployed API through `NEXT_PUBLIC_MOSAIC_API_URL`. No Python API was published
+  as part of the static frontend deployment.
+
+## Remaining production work
+
+1. Implement the PostgreSQL repository, pgvector queries, worker leases, and
+   LangGraph Postgres checkpointer against `migrations/0001_core.sql`.
+2. Run live SEC ingestion with a real descriptive contact identity, raw object
+   storage, conditional HTTP requests, and incremental embedding writes.
+3. Benchmark and pin Hugging Face embedding, reranker, NLI/QA, ASR, NER, tone,
+   table-QA, and visual-document adapters on Mosaic-specific samples.
+4. Add a production writer/critic model adapter, prompt registry, token/cost
+   accounting, budget enforcement, JSONL/Langfuse traces, and cache versioning.
+5. Create and human-review the planned 200–300 golden cases across 15–20
+   companies. Check in an approved baseline diff before enabling merge blocks.
+6. Convert synchronous API execution to a durable queue, stream real graph
+   events to the UI, and deploy the Python service.
+7. Add licensed earnings-call/news providers, object storage, the MCP server,
+   prediction-scoring worker, and filing-triggered calibration reports.
+8. Run security/load tests, backup/restore drills, and deployment smoke tests.
+
+## Claims that are safe to make now
+
+- The repository contains a working bounded multi-agent graph and deterministic
+  claim-verification vertical slice.
+- The default test suite is credential-free and currently covers the happy
+  path plus a real capped-revision partial-result path.
+- The UI and API build successfully and the frontend is privately deployed.
+
+Do not claim a 200–300-case golden set, production hallucination reduction,
+processed earnings-call count, cost/report savings, or calibration performance
+until those measurements exist and are reviewed.
+

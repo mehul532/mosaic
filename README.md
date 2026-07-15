@@ -11,7 +11,8 @@ deterministic calculations rather than inferred from prose.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the decisions and
 [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the executable
-roadmap.
+roadmap. [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) is the
+authoritative boundary between working code and remaining production work.
 
 ## Local quick start
 
@@ -52,4 +53,3 @@ An empty local evidence store returns an explicit partial report. Run
 
 Mosaic is an informational research tool, not investment advice or an automated
 trading system.
-

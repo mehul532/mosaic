@@ -79,3 +79,16 @@ def test_api_rejects_unresolved_ticker() -> None:
         json={"ticker": "ZZZZ", "question": "What evidence supports this company?"},
     )
     assert response.status_code == 422
+
+
+def test_api_allows_configured_frontend_origin() -> None:
+    client = TestClient(create_app(_service()))
+    response = client.options(
+        "/v1/research",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"

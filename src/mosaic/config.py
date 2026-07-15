@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     retrieval_top_k: int = Field(default=8, ge=1, le=50)
     max_retrieval_candidates: int = Field(default=40, ge=1, le=200)
     request_timeout_seconds: int = Field(default=180, ge=1, le=3600)
+    allowed_origins: tuple[str, ...] = (
+        "http://localhost:3000",
+        "https://mosaic-equity-research.mehulgarg596.chatgpt.site",
+    )
 
     @field_validator("log_level")
     @classmethod

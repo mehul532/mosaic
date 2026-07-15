@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from mosaic import __version__
 from mosaic.agents.service import ResearchService, UnknownTickerError, build_default_service
@@ -16,6 +17,14 @@ def create_app(service: ResearchService | None = None) -> FastAPI:
         version=__version__,
         description="Auditable, claim-verified public-equity research.",
     )
+    if research_service.settings.allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(research_service.settings.allowed_origins),
+            allow_credentials=False,
+            allow_methods=["GET", "POST"],
+            allow_headers=["content-type"],
+        )
 
     @app.get("/healthz", response_model=HealthResponse)
     def health() -> HealthResponse:
