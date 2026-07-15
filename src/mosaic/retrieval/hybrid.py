@@ -10,6 +10,7 @@ from collections.abc import Iterable, Sequence
 from typing import Protocol
 
 import numpy as np
+from numpy.typing import NDArray
 
 from mosaic.domain.models import (
     AudioEvidence,
@@ -56,13 +57,25 @@ STOP_WORDS = {
 
 
 class Embedder(Protocol):
-    def embed(self, text: str) -> np.ndarray:
+    def embed(self, text: str) -> NDArray[np.float32]:
         """Return a normalized embedding."""
 
 
 class CrossEncoder(Protocol):
     def score(self, query: str, documents: Sequence[str]) -> list[float]:
         """Return one relevance score per document."""
+
+
+class Retriever(Protocol):
+    def search(
+        self,
+        *,
+        company_cik: str,
+        query: str,
+        top_k: int = 8,
+        kinds: Iterable[EvidenceKind] | None = None,
+    ) -> list[RetrievalHit]:
+        """Return ranked evidence references for one canonical company."""
 
 
 class HashingEmbedder:
@@ -73,7 +86,7 @@ class HashingEmbedder:
             raise ValueError("dimensions must be at least 32")
         self.dimensions = dimensions
 
-    def embed(self, text: str) -> np.ndarray:
+    def embed(self, text: str) -> NDArray[np.float32]:
         vector = np.zeros(self.dimensions, dtype=np.float32)
         tokens = tokenize(text)
         for token in tokens:

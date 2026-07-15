@@ -161,6 +161,7 @@ class ClaimVerifier:
                 tuple(record.evidence_id for record in evidence),
                 "numeric claim omitted its machine-readable value",
             )
+        numeric_value = claim.numeric_value
         candidates = [
             record
             for record in evidence
@@ -182,8 +183,8 @@ class ClaimVerifier:
                 tuple(record.evidence_id for record in evidence),
                 "no cited structured fact matches the claim's unit and period",
             )
-        closest = min(candidates, key=lambda record: abs(record.value - claim.numeric_value))
-        difference = abs(closest.value - claim.numeric_value)
+        closest = min(candidates, key=lambda record: abs(record.value - numeric_value))
+        difference = abs(closest.value - numeric_value)
         scale = max(abs(closest.value), Decimal(1))
         relative_error = difference / scale
         if relative_error <= self._numeric_relative_tolerance:

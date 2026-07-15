@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from decimal import Decimal
 from threading import Lock
-from typing import Protocol, cast
+from typing import Any, Protocol, cast
 
 from mosaic.agents.graph import build_research_graph
-from mosaic.agents.models import MemoDraft
 from mosaic.agents.providers import DeterministicModelProvider, ModelProvider
 from mosaic.agents.state import MosaicState
 from mosaic.config import Settings, get_settings
@@ -25,7 +24,7 @@ from mosaic.domain.models import (
     RunVersion,
     VerifiedClaim,
 )
-from mosaic.retrieval.hybrid import HybridRetriever
+from mosaic.retrieval.hybrid import HybridRetriever, Retriever
 from mosaic.storage.memory import InMemoryEvidenceStore, InMemoryRunStore
 from mosaic.storage.protocols import EvidenceStore, RunStore
 from mosaic.verification.claims import ClaimVerifier
@@ -60,23 +59,23 @@ class EventEmitter:
     def __init__(self, run_id: str, store: RunStore) -> None:
         self._run_id = run_id
         self._store = store
-        self._sequence = 0
+        self._sequence = store.next_event_sequence(run_id)
         self._lock = Lock()
 
     def __call__(self, node: str, event: str, detail: str | None) -> None:
         with self._lock:
             sequence = self._sequence
             self._sequence += 1
-        self._store.append_event(
-            RunEvent(
-                sequence=sequence,
-                run_id=self._run_id,
-                occurred_at=datetime.now(timezone.utc),
-                node=node,
-                event=event,
-                detail=detail,
+            self._store.append_event(
+                RunEvent(
+                    sequence=sequence,
+                    run_id=self._run_id,
+                    occurred_at=datetime.now(timezone.utc),
+                    node=node,
+                    event=event,
+                    detail=detail,
+                )
             )
-        )
 
 
 class ResearchService:
@@ -88,27 +87,41 @@ class ResearchService:
         resolver: CompanyResolver,
         provider: ModelProvider,
         settings: Settings,
+        retriever: Retriever | None = None,
+        checkpointer: Any | None = None,
+        close: Callable[[], None] | None = None,
     ) -> None:
         self.evidence_store = evidence_store
         self.run_store = run_store
         self.resolver = resolver
         self.provider = provider
         self.settings = settings
+        self.retriever = retriever
+        self.checkpointer = checkpointer
+        self._close = close
 
-    def run(self, request: ResearchRequest) -> ResearchReport:
+    def run(self, request: ResearchRequest, *, run_id: str | None = None) -> ResearchReport:
         company = self.resolver.resolve(request.ticker)
         if company is None:
             raise UnknownTickerError(
                 f"{request.ticker} is not in the local filer registry; "
                 "ingest the SEC ticker map first"
             )
-        run_id = str(uuid.uuid4())
+        resolved_run_id = run_id or str(uuid.uuid4())
         started = time.perf_counter()
         snapshot = request.as_of or datetime.now(timezone.utc)
-        emitter = EventEmitter(run_id, self.run_store)
-        retriever = HybridRetriever(
-            self.evidence_store,
-            candidate_limit=self.settings.max_retrieval_candidates,
+        self.evidence_store.register_company(company)
+        self.run_store.begin_run(
+            run_id=resolved_run_id,
+            company=company,
+            question=request.question,
+            data_snapshot_at=snapshot,
+            max_revisions=self.settings.max_revisions,
+            provider_name=self.provider.name,
+        )
+        emitter = EventEmitter(resolved_run_id, self.run_store)
+        retriever = self.retriever or HybridRetriever(
+            self.evidence_store, candidate_limit=self.settings.max_retrieval_candidates
         )
         verifier = ClaimVerifier(self.evidence_store)
         graph = build_research_graph(
@@ -119,18 +132,36 @@ class ResearchService:
             groundedness_threshold=self.settings.groundedness_threshold,
             max_revisions=self.settings.max_revisions,
             emit=emitter,
+            checkpointer=self.checkpointer,
         )
         initial: MosaicState = {
-            "run_id": run_id,
+            "run_id": resolved_run_id,
             "request": request,
             "company": company,
             "data_snapshot_at": snapshot.isoformat(),
         }
-        result = cast(MosaicState, graph.invoke(initial, {"recursion_limit": 64}))
+        try:
+            result = cast(
+                MosaicState,
+                graph.invoke(
+                    initial,
+                    {
+                        "recursion_limit": 64,
+                        "configurable": {"thread_id": resolved_run_id},
+                    },
+                ),
+            )
+        except Exception as exc:
+            self.run_store.fail_run(resolved_run_id, str(exc))
+            raise
         latency_ms = int((time.perf_counter() - started) * 1_000)
         report = self._build_report(result, latency_ms)
         self.run_store.save_report(report)
         return report
+
+    def close(self) -> None:
+        if self._close is not None:
+            self._close()
 
     def _build_report(self, state: MosaicState, latency_ms: int) -> ResearchReport:
         revision = state.get("revision_count", 0)
@@ -139,7 +170,7 @@ class ResearchService:
             for item in state.get("claim_verdicts", ())
             if item.revision == revision
         }
-        memo = cast(MemoDraft, state["memo"])
+        memo = state["memo"]
         verified = tuple(
             VerifiedClaim(claim=claim, verification=verdicts[claim.claim_id])
             for claim in memo.claims
@@ -187,6 +218,38 @@ class ResearchService:
 
 def build_default_service(settings: Settings | None = None) -> ResearchService:
     resolved_settings = settings or get_settings()
+    if resolved_settings.storage_backend == "postgres":
+        from mosaic.retrieval.postgres import PostgresHybridRetriever
+        from mosaic.storage.checkpoints import PostgresCheckpointStore
+        from mosaic.storage.postgres import (
+            PostgresCompanyResolver,
+            PostgresDatabase,
+            PostgresEvidenceStore,
+            PostgresRunStore,
+        )
+
+        database = PostgresDatabase(resolved_settings.database_url)
+        database.open()
+        evidence_store = PostgresEvidenceStore(
+            database,
+            embedding_dimensions=resolved_settings.embedding_dimensions,
+            embedding_model=resolved_settings.embedding_model,
+        )
+        checkpoint_store = PostgresCheckpointStore(database)
+        return ResearchService(
+            evidence_store=evidence_store,
+            run_store=PostgresRunStore(database),
+            resolver=PostgresCompanyResolver(database),
+            provider=DeterministicModelProvider(),
+            settings=resolved_settings,
+            retriever=PostgresHybridRetriever(
+                database,
+                embedding_dimensions=resolved_settings.embedding_dimensions,
+                candidate_limit=resolved_settings.max_retrieval_candidates,
+            ),
+            checkpointer=checkpoint_store.saver,
+            close=database.close,
+        )
     return ResearchService(
         evidence_store=InMemoryEvidenceStore(),
         run_store=InMemoryRunStore(),

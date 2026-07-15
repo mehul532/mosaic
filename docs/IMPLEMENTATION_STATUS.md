@@ -26,6 +26,17 @@ synthetic smoke scores from being presented as production results.
   a GitHub Actions backend/frontend gate.
 - PostgreSQL 16 + pgvector schema for immutable artifacts, hybrid evidence,
   runs, events, and calibration predictions.
+- Durable PostgreSQL repositories for canonical companies, evidence, source
+  metadata, research lifecycle, ordered events, and terminal reports.
+- PostgreSQL-native full-text and pgvector candidate generation, reciprocal-
+  rank fusion, metadata filtering, and reranking with exposed stage scores.
+- Strictly allowlisted LangGraph PostgreSQL checkpoints keyed by research run,
+  with the official checkpoint schema applied through `mosaic db-setup`.
+- Idempotent SEC ingestion orchestration covering ticker resolution, recent
+  10-K/10-Q selection, filing HTML, a five-year Company Facts window, and
+  content-addressed compressed raw-artifact snapshots.
+- Containerized durable API path, deterministic PostgreSQL demo seeding, and a
+  real pgvector/checkpoint integration test in CI.
 - Docker runtime for the API and a local Postgres/pgvector service definition.
 - Responsive React analyst workbench with query input, four-lens memo, claim
   audit, evidence-method inspection, partial-result states, and local demo data.
@@ -39,25 +50,26 @@ synthetic smoke scores from being presented as production results.
 - `DeterministicModelProvider`, `HashingEmbedder`, `LexicalCrossEncoder`, and
   `LexicalEntailmentVerifier` make the entire graph testable without credentials;
   they are baselines, not production model choices.
-- The default API uses in-memory evidence and run stores. The SQL schema exists,
-  but the runtime PostgreSQL repository/checkpointer has not yet replaced them.
+- The zero-config default API deliberately remains in-memory. Setting
+  `MOSAIC_STORAGE_BACKEND=postgres` selects the durable repository, database
+  hybrid retriever, dynamic company resolver, and Postgres checkpointer.
 - The deployed frontend contains the verified demo and expects a separately
   deployed API through `NEXT_PUBLIC_MOSAIC_API_URL`. No Python API was published
   as part of the static frontend deployment.
 
 ## Remaining production work
 
-1. Implement the PostgreSQL repository, pgvector queries, worker leases, and
-   LangGraph Postgres checkpointer against `migrations/0001_core.sql`.
-2. Run live SEC ingestion with a real descriptive contact identity, raw object
-   storage, conditional HTTP requests, and incremental embedding writes.
+1. Run the already-implemented SEC ingestion command with a real descriptive
+   contact identity; then add conditional HTTP validators and scheduled polling.
+2. Replace the local artifact adapter with S3-compatible object storage for a
+   multi-instance deployment and add retention/backup policy.
 3. Benchmark and pin Hugging Face embedding, reranker, NLI/QA, ASR, NER, tone,
    table-QA, and visual-document adapters on Mosaic-specific samples.
 4. Add a production writer/critic model adapter, prompt registry, token/cost
    accounting, budget enforcement, JSONL/Langfuse traces, and cache versioning.
 5. Create and human-review the planned 200–300 golden cases across 15–20
    companies. Check in an approved baseline diff before enabling merge blocks.
-6. Convert synchronous API execution to a durable queue, stream real graph
+6. Add worker leases, convert synchronous API execution to a durable queue, stream real graph
    events to the UI, and deploy the Python service.
 7. Add licensed earnings-call/news providers, object storage, the MCP server,
    prediction-scoring worker, and filing-triggered calibration reports.
@@ -67,6 +79,8 @@ synthetic smoke scores from being presented as production results.
 
 - The repository contains a working bounded multi-agent graph and deterministic
   claim-verification vertical slice.
+- The same vertical slice runs durably against PostgreSQL/pgvector with
+  persisted events, reports, raw-source pointers, and graph checkpoints.
 - The default test suite is credential-free and currently covers the happy
   path plus a real capped-revision partial-result path.
 - The UI and API build successfully and the frontend is privately deployed.
@@ -74,4 +88,3 @@ synthetic smoke scores from being presented as production results.
 Do not claim a 200–300-case golden set, production hallucination reduction,
 processed earnings-call count, cost/report savings, or calibration performance
 until those measurements exist and are reviewed.
-

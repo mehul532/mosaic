@@ -1,0 +1,11 @@
+.git
+.github
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.venv
+artifacts
+web/.next
+web/node_modules
+__pycache__
+*.pyc

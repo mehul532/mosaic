@@ -16,7 +16,7 @@ from mosaic.domain.models import (
     ResearchTask,
     SpecialistLens,
 )
-from mosaic.retrieval.hybrid import HybridRetriever
+from mosaic.retrieval.hybrid import Retriever
 from mosaic.storage.protocols import EvidenceStore
 from mosaic.verification.claims import ClaimVerifier, aggregate_verdicts
 
@@ -26,12 +26,13 @@ EventCallback = Callable[[str, str, str | None], None]
 def build_research_graph(
     *,
     store: EvidenceStore,
-    retriever: HybridRetriever,
+    retriever: Retriever,
     verifier: ClaimVerifier,
     provider: ModelProvider,
     groundedness_threshold: float,
     max_revisions: int,
     emit: EventCallback | None = None,
+    checkpointer: Any | None = None,
 ) -> Any:
     emit_event = emit or (lambda _node, _event, _detail: None)
 
@@ -164,7 +165,7 @@ def build_research_graph(
     builder.add_node("plan", plan)
     builder.add_node("retrieve", retrieve)
     for lens in SpecialistLens:
-        builder.add_node(lens.value, specialist(lens))
+        builder.add_node(lens.value, cast(Any, specialist(lens)))
     builder.add_node("writer", writer)
     builder.add_node("extract_claims", extract_claims)
     builder.add_node("verify_claim", verify_claim)
@@ -186,7 +187,7 @@ def build_research_graph(
     )
     builder.add_edge("revise", "writer")
     builder.add_edge("finalize", END)
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)
 
 
 def graph_edges(graph: Any) -> set[tuple[str, str]]:

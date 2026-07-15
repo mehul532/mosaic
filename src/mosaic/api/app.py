@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -12,10 +15,17 @@ from mosaic.domain.models import HealthResponse, ResearchReport, ResearchRequest
 
 def create_app(service: ResearchService | None = None) -> FastAPI:
     research_service = service or build_default_service()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        research_service.close()
+
     app = FastAPI(
         title="Mosaic Research API",
         version=__version__,
         description="Auditable, claim-verified public-equity research.",
+        lifespan=lifespan,
     )
     if research_service.settings.allowed_origins:
         app.add_middleware(

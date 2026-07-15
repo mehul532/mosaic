@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -23,9 +24,8 @@ class CompanyFactsNormalizer:
     ) -> list[FactEvidence]:
         canonical_cik = normalize_cik(payload.get("cik", ""))
         retrieved = retrieved_at or datetime.now(timezone.utc)
-        raw_digest = hashlib.sha256(
-            str(payload).encode("utf-8")
-        ).hexdigest()  # provenance hash; live ingestion stores the raw response hash
+        canonical_payload = canonical_company_facts_bytes(payload)
+        raw_digest = hashlib.sha256(canonical_payload).hexdigest()
         source = SourceRef(
             source_id=stable_id("src", source_url, raw_digest),
             source_url=source_url,
@@ -126,3 +126,9 @@ def _optional_int(value: Any) -> int | None:
         return int(value) if value is not None else None
     except (TypeError, ValueError):
         return None
+
+
+def canonical_company_facts_bytes(payload: dict[str, Any]) -> bytes:
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )

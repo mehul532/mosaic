@@ -60,7 +60,7 @@ class SECClient:
     ) -> None:
         if not _valid_user_agent(user_agent):
             raise SECIdentityError(
-                "SEC_USER_AGENT must identify the application and a real contact email"
+                "MOSAIC_SEC_USER_AGENT must identify the application and a real contact email"
             )
         self._client = client or httpx.AsyncClient(timeout=timeout_seconds)
         self._owns_client = client is None
@@ -119,14 +119,7 @@ class SECClient:
     async def fetch_filing_document(
         self, cik: str | int, accession: str, primary_document: str
     ) -> bytes:
-        cik_digits = str(int(normalize_cik(cik)))
-        accession_digits = accession.replace("-", "")
-        if not re.fullmatch(r"\d{18}", accession_digits):
-            raise SECClientError("accession must contain exactly 18 digits")
-        if "/" in primary_document or "\\" in primary_document:
-            raise SECClientError("primary document must be a basename")
-        url = f"{ARCHIVES_BASE_URL}/{cik_digits}/{accession_digits}/{primary_document}"
-        return await self.get_bytes(url)
+        return await self.get_bytes(filing_document_url(cik, accession, primary_document))
 
     async def _get(self, url: str) -> httpx.Response:
         last_error: Exception | None = None
@@ -167,3 +160,13 @@ def _retry_after_seconds(response: httpx.Response) -> float | None:
 
 def _valid_user_agent(value: str) -> bool:
     return bool(value and re.search(r"[^\s@]+@[^\s@]+\.[^\s@]+", value))
+
+
+def filing_document_url(cik: str | int, accession: str, primary_document: str) -> str:
+    cik_digits = str(int(normalize_cik(cik)))
+    accession_digits = accession.replace("-", "")
+    if not re.fullmatch(r"\d{18}", accession_digits):
+        raise SECClientError("accession must contain exactly 18 digits")
+    if "/" in primary_document or "\\" in primary_document:
+        raise SECClientError("primary document must be a basename")
+    return f"{ARCHIVES_BASE_URL}/{cik_digits}/{accession_digits}/{primary_document}"

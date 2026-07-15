@@ -23,7 +23,11 @@ class Settings(BaseSettings):
     sec_requests_per_second: float = Field(default=8.0, gt=0, le=10)
     sec_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     llm_provider: Literal["deterministic", "openai"] = "deterministic"
+    storage_backend: Literal["memory", "postgres"] = "memory"
     database_url: str = "postgresql+psycopg://mosaic:mosaic@localhost:5432/mosaic"
+    embedding_dimensions: int = Field(default=1024, ge=32, le=4096)
+    embedding_model: str = "mosaic-hashing-v1"
+    artifact_path: Path = Path("artifacts/raw")
     trace_path: Path = Path("traces/mosaic.jsonl")
     groundedness_threshold: float = Field(default=0.85, ge=0, le=1)
     max_revisions: int = Field(default=3, ge=0, le=10)

@@ -1,4 +1,21 @@
 services:
+  api:
+    build: .
+    environment:
+      MOSAIC_ENVIRONMENT: development
+      MOSAIC_STORAGE_BACKEND: postgres
+      MOSAIC_DATABASE_URL: postgresql+psycopg://mosaic:mosaic@postgres:5432/mosaic
+      MOSAIC_LLM_PROVIDER: deterministic
+      MOSAIC_SEC_USER_AGENT: ${MOSAIC_SEC_USER_AGENT:-}
+      MOSAIC_ALLOWED_ORIGINS: '["http://localhost:3000","https://mosaic-equity-research.mehulgarg596.chatgpt.site"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - mosaic-artifacts:/app/artifacts
+
   postgres:
     image: pgvector/pgvector:pg16
     environment:
@@ -18,4 +35,4 @@ services:
 
 volumes:
   mosaic-postgres:
-
+  mosaic-artifacts:

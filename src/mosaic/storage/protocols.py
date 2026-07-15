@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Protocol
 
-from mosaic.domain.models import Evidence, ResearchReport, RunEvent
+from mosaic.domain.models import Company, Evidence, ResearchReport, RunEvent
 
 
 class EvidenceStore(Protocol):
+    def register_company(self, company: Company) -> None:
+        """Persist or refresh the canonical company identity."""
+
     def upsert(self, records: Iterable[Evidence]) -> int:
         """Store records and return the number of inserted or changed records."""
+
+    def link_source_artifact(self, source_id: str, object_key: str) -> None:
+        """Attach immutable raw-object provenance to a normalized source."""
 
     def get(self, evidence_id: str) -> Evidence | None:
         """Return one evidence record."""
@@ -23,6 +30,24 @@ class EvidenceStore(Protocol):
 
 
 class RunStore(Protocol):
+    def begin_run(
+        self,
+        *,
+        run_id: str,
+        company: Company,
+        question: str,
+        data_snapshot_at: datetime,
+        max_revisions: int,
+        provider_name: str,
+    ) -> None:
+        """Create an idempotent running record before any events are emitted."""
+
+    def next_event_sequence(self, run_id: str) -> int:
+        """Return the next unused event sequence for a run."""
+
+    def fail_run(self, run_id: str, detail: str) -> None:
+        """Record a terminal execution failure without fabricating a report."""
+
     def save_report(self, report: ResearchReport) -> None:
         """Persist a terminal report."""
 

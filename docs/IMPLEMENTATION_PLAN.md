@@ -133,3 +133,9 @@ criteria pass; elapsed-week labels are planning estimates, not status claims.
 | PG-001 | Postgres/pgvector repository | DOM-001 | migration and integration tests |
 | OPS-001 | Docker/CI/runbooks | API-001, EVA-001, PG-001 | container smoke and CI checks |
 
+## Completed work packages as of 2026-07-16
+
+`FND-001`, `DOM-001`, `SEC-001`, `ING-001`, `XBRL-001`, `RET-001`, `VER-001`,
+`AGT-001`, `API-001`, `EVA-001`, and `PG-001` have executable implementations
+and tests. `OPS-001` has a local container and CI path; external API deployment,
+production monitoring, backup/restore, and load evidence remain open.

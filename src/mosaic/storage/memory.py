@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import datetime
 from threading import RLock
 
 from mosaic.domain.identifiers import normalize_cik
-from mosaic.domain.models import Evidence, ResearchReport, RunEvent
+from mosaic.domain.models import Company, Evidence, ResearchReport, RunEvent
 
 
 class InMemoryEvidenceStore:
@@ -16,12 +17,18 @@ class InMemoryEvidenceStore:
         self._lock = RLock()
         self.upsert(records)
 
+    def register_company(self, company: Company) -> None:
+        """The in-memory store does not need a separate company table."""
+
+    def link_source_artifact(self, source_id: str, object_key: str) -> None:
+        del source_id, object_key
+
     def upsert(self, records: Iterable[Evidence]) -> int:
         changed = 0
         with self._lock:
             for record in records:
                 previous = self._records.get(record.evidence_id)
-                if previous != record:
+                if previous is None or _meaningful_body(previous) != _meaningful_body(record):
                     self._records[record.evidence_id] = record
                     changed += 1
         return changed
@@ -49,6 +56,26 @@ class InMemoryRunStore:
         self._events: dict[str, list[RunEvent]] = defaultdict(list)
         self._lock = RLock()
 
+    def begin_run(
+        self,
+        *,
+        run_id: str,
+        company: Company,
+        question: str,
+        data_snapshot_at: datetime,
+        max_revisions: int,
+        provider_name: str,
+    ) -> None:
+        del run_id, company, question, data_snapshot_at, max_revisions, provider_name
+
+    def next_event_sequence(self, run_id: str) -> int:
+        with self._lock:
+            events = self._events.get(run_id, ())
+            return max((event.sequence for event in events), default=-1) + 1
+
+    def fail_run(self, run_id: str, detail: str) -> None:
+        del run_id, detail
+
     def save_report(self, report: ResearchReport) -> None:
         with self._lock:
             self._reports[report.run_id] = report
@@ -67,3 +94,12 @@ class InMemoryRunStore:
     def list_events(self, run_id: str) -> list[RunEvent]:
         with self._lock:
             return list(self._events.get(run_id, ()))
+
+
+def _meaningful_body(record: Evidence) -> dict[str, object]:
+    body = record.model_dump(mode="json")
+    body.pop("created_at", None)
+    source = body.get("source")
+    if isinstance(source, dict):
+        source.pop("retrieved_at", None)
+    return body

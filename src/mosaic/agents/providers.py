@@ -95,8 +95,8 @@ class DeterministicModelProvider:
             draft.lens: tuple(claim for claim in draft.claims if claim.claim_id not in failed_ids)
             for draft in drafts
         }
-        sections = []
-        claims = []
+        sections: list[MemoSection] = []
+        claims: list[ClaimDraft] = []
         for lens in SpecialistLens:
             lens_claims = claims_by_lens.get(lens, ())
             claims.extend(lens_claims)
@@ -125,7 +125,7 @@ class DeterministicModelProvider:
             f"The available public evidence supports {supported_lenses} of four analytical lenses "
             f"for the question: {request.question}"
         )
-        warnings = ()
+        warnings: tuple[str, ...] = ()
         if supported_lenses < len(SpecialistLens):
             warnings = ("One or more analytical lenses have insufficient evidence.",)
         if revision:
