@@ -1,0 +1,5 @@
+{"case_id":"ret_fact_001","company_cik":"0000320193","question":"What was net sales revenue for the period?","gold_evidence_ids":["fac_3f57bea679ada623e864afeb"],"question_type":"structured_fact","reviewer_status":"fixture_verified"}
+{"case_id":"ret_text_001","company_cik":"0000320193","question":"What supported year-over-year services revenue and paid subscriptions?","gold_evidence_ids":["txt_7df0a755bf21de7796fc22f2"],"question_type":"single_fact","reviewer_status":"fixture_verified"}
+{"case_id":"ret_text_002","company_cik":"0000320193","question":"What could pressure gross margin through product mix and component costs?","gold_evidence_ids":["txt_415d55772f9a383d5e1643dc"],"question_type":"risk_factor","reviewer_status":"fixture_verified"}
+{"case_id":"ret_news_001","company_cik":"0000320193","question":"What did investors focus on after quarterly results?","gold_evidence_ids":["nws_90b23660633f9e44c046129e"],"question_type":"news_sentiment","reviewer_status":"fixture_verified"}
+

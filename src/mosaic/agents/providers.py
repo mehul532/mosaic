@@ -1,0 +1,225 @@
+"""Model-provider boundary and a deterministic implementation for CI."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from typing import Protocol
+
+from mosaic.agents.models import AgentDraft, MemoDraft
+from mosaic.domain.identifiers import stable_id
+from mosaic.domain.models import (
+    AudioEvidence,
+    ClaimDraft,
+    ClaimType,
+    ClaimVerification,
+    Evidence,
+    FactEvidence,
+    MemoSection,
+    NewsEvidence,
+    ResearchLean,
+    ResearchRequest,
+    SpecialistLens,
+    TableEvidence,
+    TextEvidence,
+    VerificationVerdict,
+)
+
+
+class ModelProvider(Protocol):
+    name: str
+
+    def draft(
+        self,
+        *,
+        run_id: str,
+        lens: SpecialistLens,
+        request: ResearchRequest,
+        evidence: Sequence[Evidence],
+    ) -> AgentDraft:
+        """Produce a lens-specific draft with structured claims."""
+
+    def write(
+        self,
+        *,
+        request: ResearchRequest,
+        drafts: Sequence[AgentDraft],
+        prior_verdicts: Sequence[ClaimVerification],
+        revision: int,
+    ) -> MemoDraft:
+        """Assemble or revise a memo."""
+
+
+class DeterministicModelProvider:
+    """A transparent provider that makes the full graph testable without keys."""
+
+    name = "deterministic-v1"
+
+    def draft(
+        self,
+        *,
+        run_id: str,
+        lens: SpecialistLens,
+        request: ResearchRequest,
+        evidence: Sequence[Evidence],
+    ) -> AgentDraft:
+        selected = _select_for_lens(lens, evidence)
+        if selected is None:
+            return AgentDraft(
+                lens=lens,
+                summary=f"No {lens.value} evidence was available for the requested snapshot.",
+            )
+        claim = _claim_from_evidence(run_id, lens, selected)
+        return AgentDraft(
+            lens=lens,
+            summary=claim.text,
+            claims=(claim,),
+            evidence_ids=(selected.evidence_id,),
+        )
+
+    def write(
+        self,
+        *,
+        request: ResearchRequest,
+        drafts: Sequence[AgentDraft],
+        prior_verdicts: Sequence[ClaimVerification],
+        revision: int,
+    ) -> MemoDraft:
+        failed_ids = {
+            verdict.claim_id
+            for verdict in prior_verdicts
+            if verdict.verdict
+            in {VerificationVerdict.contradicted, VerificationVerdict.insufficient_evidence}
+        }
+        claims_by_lens = {
+            draft.lens: tuple(claim for claim in draft.claims if claim.claim_id not in failed_ids)
+            for draft in drafts
+        }
+        sections = []
+        claims = []
+        for lens in SpecialistLens:
+            lens_claims = claims_by_lens.get(lens, ())
+            claims.extend(lens_claims)
+            original = next((draft for draft in drafts if draft.lens == lens), None)
+            was_removed = bool(original and original.claims and not lens_claims)
+            if lens_claims:
+                body = " ".join(claim.text for claim in lens_claims)
+            else:
+                body = "Insufficient evidence for a grounded conclusion in this lens."
+            sections.append(
+                MemoSection(
+                    title=_lens_title(lens),
+                    body=body,
+                    claim_ids=tuple(claim.claim_id for claim in lens_claims),
+                    insufficient_evidence=not lens_claims,
+                )
+            )
+            if was_removed:
+                sections[-1] = sections[-1].model_copy(
+                    update={"body": "A prior claim was removed because its evidence check failed."}
+                )
+
+        supported_lenses = sum(bool(claims_by_lens.get(lens)) for lens in SpecialistLens)
+        confidence = supported_lenses / len(SpecialistLens)
+        thesis = (
+            f"The available public evidence supports {supported_lenses} of four analytical lenses "
+            f"for the question: {request.question}"
+        )
+        warnings = ()
+        if supported_lenses < len(SpecialistLens):
+            warnings = ("One or more analytical lenses have insufficient evidence.",)
+        if revision:
+            warnings += (f"Memo revised {revision} time(s) after claim verification.",)
+        return MemoDraft(
+            lean=ResearchLean.neutral,
+            confidence=confidence,
+            thesis=thesis,
+            sections=tuple(sections),
+            claims=tuple(claims),
+            warnings=warnings,
+        )
+
+
+def _select_for_lens(lens: SpecialistLens, evidence: Sequence[Evidence]) -> Evidence | None:
+    if lens == SpecialistLens.fundamentals:
+        return next((record for record in evidence if isinstance(record, FactEvidence)), None)
+    if lens == SpecialistLens.sentiment:
+        return next(
+            (record for record in evidence if isinstance(record, (AudioEvidence, NewsEvidence))),
+            None,
+        )
+    text_records = [record for record in evidence if isinstance(record, TextEvidence)]
+    if lens == SpecialistLens.bull:
+        return text_records[0] if text_records else None
+    if lens == SpecialistLens.bear:
+        return (
+            text_records[1]
+            if len(text_records) > 1
+            else (text_records[0] if text_records else None)
+        )
+    return None
+
+
+def _claim_from_evidence(run_id: str, lens: SpecialistLens, evidence: Evidence) -> ClaimDraft:
+    if isinstance(evidence, FactEvidence):
+        label = evidence.label or evidence.concept
+        text = (
+            f"{label} was {evidence.value} {evidence.unit} for the period ending "
+            f"{evidence.period_end.isoformat()}."
+        )
+        return ClaimDraft(
+            claim_id=stable_id("clm", run_id, lens, text),
+            text=text,
+            claim_type=ClaimType.numeric,
+            evidence_ids=(evidence.evidence_id,),
+            numeric_value=evidence.value,
+            unit=evidence.unit,
+            period_end=evidence.period_end,
+        )
+    if isinstance(evidence, TextEvidence):
+        sentence = _first_sentence(evidence.text)
+        return ClaimDraft(
+            claim_id=stable_id("clm", run_id, lens, sentence),
+            text=sentence,
+            claim_type=ClaimType.factual,
+            evidence_ids=(evidence.evidence_id,),
+        )
+    if isinstance(evidence, AudioEvidence):
+        sentence = _first_sentence(evidence.transcript)
+        return ClaimDraft(
+            claim_id=stable_id("clm", run_id, lens, sentence),
+            text=sentence,
+            claim_type=ClaimType.factual,
+            evidence_ids=(evidence.evidence_id,),
+        )
+    if isinstance(evidence, NewsEvidence):
+        return ClaimDraft(
+            claim_id=stable_id("clm", run_id, lens, evidence.headline),
+            text=evidence.headline,
+            claim_type=ClaimType.factual,
+            evidence_ids=(evidence.evidence_id,),
+        )
+    if isinstance(evidence, TableEvidence):
+        text = f"The cited table contains {len(evidence.rows)} data rows."
+        return ClaimDraft(
+            claim_id=stable_id("clm", run_id, lens, text),
+            text=text,
+            claim_type=ClaimType.factual,
+            evidence_ids=(evidence.evidence_id,),
+        )
+    raise TypeError(f"deterministic provider cannot draft from {type(evidence)!r}")
+
+
+def _first_sentence(text: str) -> str:
+    normalized = re.sub(r"\s+", " ", text).strip()
+    match = re.match(r"(.{1,320}?[.!?])(?:\s|$)", normalized)
+    return match.group(1) if match else normalized[:320]
+
+
+def _lens_title(lens: SpecialistLens) -> str:
+    return {
+        SpecialistLens.fundamentals: "Fundamentals",
+        SpecialistLens.bull: "Bull case",
+        SpecialistLens.bear: "Bear case and red flags",
+        SpecialistLens.sentiment: "Sentiment",
+    }[lens]

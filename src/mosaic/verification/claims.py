@@ -1,0 +1,334 @@
+"""Typed claim verification with deterministic checks before semantic checks."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Protocol
+
+from mosaic.domain.models import (
+    AudioEvidence,
+    CalculationEvidence,
+    ClaimDraft,
+    ClaimType,
+    ClaimVerification,
+    Evidence,
+    FactEvidence,
+    NewsEvidence,
+    TableEvidence,
+    TextEvidence,
+    VerificationVerdict,
+)
+from mosaic.retrieval.hybrid import evidence_text, tokenize
+from mosaic.storage.protocols import EvidenceStore
+
+QUOTED_TEXT = re.compile(r"[\"“]([^\"”]{3,})[\"”]")
+NEGATIONS = {"no", "not", "never", "neither", "without", "decline", "decreased", "fell"}
+
+
+@dataclass(frozen=True)
+class EntailmentResult:
+    label: str
+    score: float
+    rationale: str
+
+
+class EntailmentVerifier(Protocol):
+    def verify(self, claim: str, evidence: str) -> EntailmentResult:
+        """Return entailment, contradiction, or unknown."""
+
+
+class LexicalEntailmentVerifier:
+    """Auditable offline baseline; production can inject a pinned NLI model."""
+
+    def verify(self, claim: str, evidence: str) -> EntailmentResult:
+        claim_tokens = tokenize(claim)
+        evidence_tokens = tokenize(evidence)
+        if not claim_tokens or not evidence_tokens:
+            return EntailmentResult("unknown", 0.0, "claim or evidence has no comparable tokens")
+        claim_set = set(claim_tokens)
+        evidence_set = set(evidence_tokens)
+        coverage = len(claim_set & evidence_set) / len(claim_set)
+        claim_negated = bool(claim_set & NEGATIONS)
+        evidence_negated = bool(evidence_set & NEGATIONS)
+        if claim_negated != evidence_negated and coverage >= 0.55:
+            return EntailmentResult(
+                "contradiction",
+                coverage,
+                "claim and evidence have mismatched negation",
+            )
+        if coverage >= 0.58:
+            return EntailmentResult(
+                "entailment",
+                min(1.0, coverage),
+                f"offline lexical coverage is {coverage:.2f}",
+            )
+        return EntailmentResult(
+            "unknown",
+            coverage,
+            f"offline lexical coverage is only {coverage:.2f}",
+        )
+
+
+class ClaimVerifier:
+    def __init__(
+        self,
+        store: EvidenceStore,
+        *,
+        semantic_verifier: EntailmentVerifier | None = None,
+        numeric_relative_tolerance: Decimal = Decimal("0.0001"),
+    ) -> None:
+        self._store = store
+        self._semantic = semantic_verifier or LexicalEntailmentVerifier()
+        self._numeric_relative_tolerance = numeric_relative_tolerance
+
+    def verify(self, claim: ClaimDraft, *, company_cik: str, revision: int) -> ClaimVerification:
+        evidence = self._store.get_many(claim.evidence_ids)
+        found_ids = {record.evidence_id for record in evidence}
+        missing = tuple(item for item in claim.evidence_ids if item not in found_ids)
+        if not claim.evidence_ids:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.insufficient_evidence,
+                "citation_presence",
+                0,
+                (),
+                "claim has no evidence pointers",
+            )
+        if missing:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.insufficient_evidence,
+                "citation_resolution",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                f"missing evidence ids: {', '.join(missing)}",
+            )
+        cross_company = [
+            record.evidence_id for record in evidence if record.company_cik != company_cik
+        ]
+        if cross_company:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.contradicted,
+                "company_boundary",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                f"evidence belongs to a different company: {', '.join(cross_company)}",
+            )
+
+        if claim.claim_type == ClaimType.numeric:
+            return self._verify_numeric(claim, evidence, revision)
+        if claim.claim_type == ClaimType.quote:
+            return self._verify_quote(claim, evidence, revision)
+        if claim.claim_type in {ClaimType.forecast, ClaimType.opinion}:
+            if not claim.analysis_label:
+                return self._result(
+                    claim,
+                    revision,
+                    VerificationVerdict.insufficient_evidence,
+                    "analysis_label",
+                    0,
+                    tuple(record.evidence_id for record in evidence),
+                    "forward-looking or opinion claim is not labeled as analysis",
+                )
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.not_applicable,
+                "premise_coverage",
+                1,
+                tuple(record.evidence_id for record in evidence),
+                "analysis is labeled and its premises have evidence",
+            )
+        return self._verify_semantic(claim, evidence, revision)
+
+    def _verify_numeric(
+        self, claim: ClaimDraft, evidence: Sequence[Evidence], revision: int
+    ) -> ClaimVerification:
+        if claim.numeric_value is None:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.insufficient_evidence,
+                "numeric_schema",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                "numeric claim omitted its machine-readable value",
+            )
+        candidates = [
+            record
+            for record in evidence
+            if isinstance(record, (FactEvidence, CalculationEvidence))
+            and (claim.unit is None or _units_match(claim.unit, record.unit))
+            and (
+                claim.period_end is None
+                or isinstance(record, CalculationEvidence)
+                or record.period_end == claim.period_end
+            )
+        ]
+        if not candidates:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.insufficient_evidence,
+                "structured_numeric",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                "no cited structured fact matches the claim's unit and period",
+            )
+        closest = min(candidates, key=lambda record: abs(record.value - claim.numeric_value))
+        difference = abs(closest.value - claim.numeric_value)
+        scale = max(abs(closest.value), Decimal(1))
+        relative_error = difference / scale
+        if relative_error <= self._numeric_relative_tolerance:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.supported,
+                "structured_numeric",
+                1,
+                (closest.evidence_id,),
+                "value, unit, and period match structured evidence",
+            )
+        return self._result(
+            claim,
+            revision,
+            VerificationVerdict.contradicted,
+            "structured_numeric",
+            float(max(Decimal(0), Decimal(1) - relative_error)),
+            (closest.evidence_id,),
+            f"claimed value {claim.numeric_value} does not match cited value {closest.value}",
+        )
+
+    def _verify_quote(
+        self, claim: ClaimDraft, evidence: Sequence[Evidence], revision: int
+    ) -> ClaimVerification:
+        quoted_spans = QUOTED_TEXT.findall(claim.text)
+        if not quoted_spans:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.insufficient_evidence,
+                "exact_quote",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                "quote claim contains no quoted span",
+            )
+        normalized_evidence = " ".join(_normalized_text(record) for record in evidence)
+        missing = [span for span in quoted_spans if _normalize(span) not in normalized_evidence]
+        if missing:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.contradicted,
+                "exact_quote",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                "quoted text is absent from the cited evidence",
+            )
+        return self._result(
+            claim,
+            revision,
+            VerificationVerdict.supported,
+            "exact_quote",
+            1,
+            tuple(record.evidence_id for record in evidence),
+            "every quoted span appears verbatim after whitespace normalization",
+        )
+
+    def _verify_semantic(
+        self, claim: ClaimDraft, evidence: Sequence[Evidence], revision: int
+    ) -> ClaimVerification:
+        results = [self._semantic.verify(claim.text, evidence_text(record)) for record in evidence]
+        contradictions = [result for result in results if result.label == "contradiction"]
+        if contradictions:
+            strongest = max(contradictions, key=lambda result: result.score)
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.contradicted,
+                "semantic_entailment",
+                strongest.score,
+                tuple(record.evidence_id for record in evidence),
+                strongest.rationale,
+            )
+        strongest = max(results, key=lambda result: result.score)
+        verdict = (
+            VerificationVerdict.supported
+            if strongest.label == "entailment"
+            else VerificationVerdict.insufficient_evidence
+        )
+        return self._result(
+            claim,
+            revision,
+            verdict,
+            "semantic_entailment",
+            strongest.score,
+            tuple(record.evidence_id for record in evidence),
+            strongest.rationale,
+        )
+
+    @staticmethod
+    def _result(
+        claim: ClaimDraft,
+        revision: int,
+        verdict: VerificationVerdict,
+        method: str,
+        score: float,
+        evidence_ids: tuple[str, ...],
+        rationale: str,
+    ) -> ClaimVerification:
+        return ClaimVerification(
+            claim_id=claim.claim_id,
+            revision=revision,
+            verdict=verdict,
+            method=method,
+            score=max(0, min(1, score)),
+            evidence_ids=evidence_ids,
+            rationale=rationale,
+        )
+
+
+def aggregate_verdicts(verdicts: Sequence[ClaimVerification]) -> tuple[float, float]:
+    """Return factual groundedness and citation coverage."""
+
+    if not verdicts:
+        return 0.0, 0.0
+    factual = [item for item in verdicts if item.verdict != VerificationVerdict.not_applicable]
+    supported = sum(item.verdict == VerificationVerdict.supported for item in factual)
+    groundedness = supported / len(factual) if factual else 1.0
+    cited = sum(bool(item.evidence_ids) for item in verdicts)
+    return groundedness, cited / len(verdicts)
+
+
+def _units_match(left: str, right: str) -> bool:
+    aliases = {
+        "usd": "usd",
+        "$": "usd",
+        "percent": "percent",
+        "%": "percent",
+        "shares": "shares",
+    }
+    return aliases.get(left.lower(), left.lower()) == aliases.get(right.lower(), right.lower())
+
+
+def _normalized_text(record: Evidence) -> str:
+    if isinstance(record, TextEvidence):
+        return _normalize(record.text)
+    if isinstance(record, AudioEvidence):
+        return _normalize(record.transcript)
+    if isinstance(record, NewsEvidence):
+        return _normalize(f"{record.headline} {record.excerpt or ''}")
+    if isinstance(record, TableEvidence):
+        return _normalize(evidence_text(record))
+    return _normalize(evidence_text(record))
+
+
+def _normalize(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip().lower()
