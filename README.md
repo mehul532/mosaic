@@ -1,5 +1,7 @@
 # Mosaic
 
+> **Status:** under active development. [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) tracks what is implemented and verified versus the remaining roadmap.
+
 Mosaic is an auditable, agentic equity-research copilot. It retrieves public
 company evidence, drafts a multi-lens memo, decomposes that memo into atomic
 claims, and verifies each claim before returning it.
