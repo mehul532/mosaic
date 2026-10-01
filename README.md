@@ -51,14 +51,65 @@ MOSAIC_STORAGE_BACKEND=postgres make run
 Live SEC ingestion is the only step that requires a real contact identity:
 
 ```bash
-export MOSAIC_SEC_USER_AGENT="Mosaic Research your-real-email@example.com"
+cp .env.example .env.local
+# Replace contact@example.com in .env.local with a genuine reachable address.
 mosaic ingest-sec AAPL --forms 10-K 10-Q --limit-per-form 3 --fact-years 5
 ```
 
 The command resolves the SEC ticker map, selects recent filings, snapshots raw
 HTML and Company Facts into a content-addressed artifact store, normalizes
-section/table/fact evidence, embeds only inserted or materially changed rows,
-and can be rerun without duplicating unchanged evidence.
+section/table/fact evidence, and can be rerun without duplicating unchanged
+evidence. Embeddings are a separate, explicitly versioned operation.
+
+## Multi-company retrieval benchmark
+
+Ingest the fixed ten-company basket once, then rerun it with `--snapshot-output`.
+The snapshot is written only when every ticker succeeds and the second pass
+reports zero changed evidence:
+
+```bash
+mosaic ingest-sec-batch AAPL BDX STZ NKE CVS LYB ISRG ROK TER SYM \
+  --output artifacts/ingestion/sec-basket-v1.json
+mosaic ingest-sec-batch AAPL BDX STZ NKE CVS LYB ISRG ROK TER SYM \
+  --output artifacts/ingestion/sec-basket-v1-rerun.json \
+  --snapshot-output evals/snapshots/sec-basket-v1.json
+```
+
+Materialize the transparent baseline, preflight and download the pinned BGE-M3
+candidate, then build its resumable embedding space:
+
+```bash
+make install-ml
+mosaic embed-evidence --model-key mosaic-hashing-v1@d1024
+.venv/bin/hf download BAAI/bge-m3 \
+  --revision 5617a9f61b028005a4858fdac845db406aefb181 \
+  --exclude 'onnx/*' --exclude 'imgs/*' \
+  --exclude '*.jpg' --exclude '*.webp' \
+  --cache-dir artifacts/hf-cache --dry-run
+.venv/bin/hf download BAAI/bge-m3 \
+  --revision 5617a9f61b028005a4858fdac845db406aefb181 \
+  --exclude 'onnx/*' --exclude 'imgs/*' \
+  --exclude '*.jpg' --exclude '*.webp' \
+  --cache-dir artifacts/hf-cache
+mosaic embed-evidence --model-key baai-bge-m3@5617a9f
+```
+
+Validate the source-level manifest before running the controlled comparison:
+
+```bash
+.venv/bin/python scripts/build_retrieval_v1.py
+mosaic validate-eval-manifest evals/golden/retrieval_v1.jsonl \
+  --snapshot evals/snapshots/sec-basket-v1.json
+mosaic benchmark-retrieval evals/golden/retrieval_v1.jsonl \
+  --snapshot evals/snapshots/sec-basket-v1.json \
+  --baseline-key mosaic-hashing-v1@d1024 \
+  --candidate-key baai-bge-m3@5617a9f --k 5
+```
+
+The benchmark keeps lexical retrieval, company filters, RRF, candidate depth,
+and the lexical reranker fixed. It reports Recall@5, MRR, ID-based context
+precision, multi-hop all-required@5, latency, model coverage, and per-case stage
+scores. Results remain labelled provisional until every case is human-approved.
 
 ## API
 

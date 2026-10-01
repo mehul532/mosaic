@@ -30,6 +30,13 @@ synthetic smoke scores from being presented as production results.
   metadata, research lifecycle, ordered events, and terminal reports.
 - PostgreSQL-native full-text and pgvector candidate generation, reciprocal-
   rank fusion, metadata filtering, and reranking with exposed stage scores.
+- Versioned embedding-model registry and resumable evidence-embedding store;
+  exact model/company-filtered pgvector search prevents cross-model ANN mixing.
+- Batch SEC basket ingestion with independent failure capture, idempotence-gated
+  corpus snapshots, strict golden-case contracts, and source-level validation.
+- Paired retrieval benchmark reporting Recall@k, MRR, ID context precision,
+  multi-hop completeness, latency, coverage, per-slice results, and a
+  predeclared candidate recommendation rule.
 - Strictly allowlisted LangGraph PostgreSQL checkpoints keyed by research run,
   with the official checkpoint schema applied through `mosaic db-setup`.
 - Idempotent SEC ingestion orchestration covering ticker resolution, recent
@@ -59,16 +66,18 @@ synthetic smoke scores from being presented as production results.
 
 ## Remaining production work
 
-1. Run the already-implemented SEC ingestion command with a real descriptive
-   contact identity; then add conditional HTTP validators and scheduled polling.
+1. Supply a real descriptive SEC contact identity and run the implemented
+   ten-company batch twice; then add conditional HTTP validators and polling.
 2. Replace the local artifact adapter with S3-compatible object storage for a
    multi-instance deployment and add retention/backup policy.
-3. Benchmark and pin Hugging Face embedding, reranker, NLI/QA, ASR, NER, tone,
-   table-QA, and visual-document adapters on Mosaic-specific samples.
+3. Execute the pinned BGE-M3 comparison after the live retrieval-v1 manifest is
+   curated; reranker, NLI/QA, ASR, NER, tone, table-QA, and visual-document
+   adapters remain unbenchmarked.
 4. Add a production writer/critic model adapter, prompt registry, token/cost
    accounting, budget enforcement, JSONL/Langfuse traces, and cache versioning.
-5. Create and human-review the planned 200–300 golden cases across 15–20
-   companies. Check in an approved baseline diff before enabling merge blocks.
+5. Create and human-review the planned 200–300 golden cases after the initial
+   50-case, ten-company retrieval set. Check in an approved baseline diff before
+   enabling merge blocks.
 6. Add worker leases, convert synchronous API execution to a durable queue, stream real graph
    events to the UI, and deploy the Python service.
 7. Add licensed earnings-call/news providers, object storage, the MCP server,

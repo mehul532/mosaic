@@ -12,6 +12,23 @@ def recall_at_k(retrieved: Sequence[str], relevant: Iterable[str], k: int) -> fl
     return len(set(retrieved[:k]) & gold) / len(gold)
 
 
+def context_precision_at_k(retrieved: Sequence[str], relevant: Iterable[str], k: int) -> float:
+    """ID-based precision over the retrieved context window."""
+
+    gold = set(relevant)
+    if not gold:
+        raise ValueError("relevant ids cannot be empty")
+    context = retrieved[:k]
+    return len(set(context) & gold) / len(context) if context else 0.0
+
+
+def all_required_at_k(retrieved: Sequence[str], relevant: Iterable[str], k: int) -> float:
+    gold = set(relevant)
+    if not gold:
+        raise ValueError("relevant ids cannot be empty")
+    return float(gold.issubset(set(retrieved[:k])))
+
+
 def reciprocal_rank(retrieved: Sequence[str], relevant: Iterable[str]) -> float:
     gold = set(relevant)
     if not gold:

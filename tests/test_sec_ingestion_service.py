@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
 
-from mosaic.ingestion.sec import SECIngestionService, select_recent_filings
+from mosaic.domain.models import Company
+from mosaic.ingestion.sec import SECIngestionResult, SECIngestionService, select_recent_filings
 from mosaic.sources.sec import SECClient
 from mosaic.storage.memory import InMemoryEvidenceStore
 
@@ -116,3 +118,37 @@ async def test_sec_ingestion_is_stable_and_filters_fact_history() -> None:
     assert first.changed_evidence_count == 2
     assert second.changed_evidence_count == 0
     assert len(store.list_for_company("320193")) == 2
+
+
+@pytest.mark.asyncio
+async def test_batch_ingestion_deduplicates_and_preserves_independent_failures() -> None:
+    class TickerClient:
+        async def fetch_ticker_map(self) -> dict[str, Company]:
+            return {
+                "AAPL": Company(cik="320193", ticker="AAPL", name="Apple Inc."),
+                "NKE": Company(cik="320187", ticker="NKE", name="NIKE, Inc."),
+            }
+
+    service = SECIngestionService(  # type: ignore[arg-type]
+        client=TickerClient(), store=InMemoryEvidenceStore()
+    )
+    success = SECIngestionResult(
+        company=Company(cik="320193", ticker="AAPL", name="Apple Inc."),
+        filings=(),
+        filing_evidence_count=0,
+        fact_evidence_count=0,
+        stored_evidence_count=0,
+        changed_evidence_count=0,
+    )
+    service._ingest_company = AsyncMock(  # type: ignore[method-assign]
+        side_effect=[success, RuntimeError("company-specific failure")]
+    )
+
+    result = await service.ingest_batch(("aapl", "AAPL", "nke", "missing"))
+
+    assert result.requested_tickers == ("AAPL", "NKE", "MISSING")
+    assert tuple(item.company.ticker for item in result.results) == ("AAPL",)
+    assert [(item.ticker, item.error_type) for item in result.failures] == [
+        ("NKE", "RuntimeError"),
+        ("MISSING", "UnknownTicker"),
+    ]

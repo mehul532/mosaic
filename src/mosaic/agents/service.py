@@ -219,6 +219,7 @@ class ResearchService:
 def build_default_service(settings: Settings | None = None) -> ResearchService:
     resolved_settings = settings or get_settings()
     if resolved_settings.storage_backend == "postgres":
+        from mosaic.retrieval.embeddings import build_embedding_provider
         from mosaic.retrieval.postgres import PostgresHybridRetriever
         from mosaic.storage.checkpoints import PostgresCheckpointStore
         from mosaic.storage.postgres import (
@@ -230,10 +231,11 @@ def build_default_service(settings: Settings | None = None) -> ResearchService:
 
         database = PostgresDatabase(resolved_settings.database_url)
         database.open()
-        evidence_store = PostgresEvidenceStore(
-            database,
-            embedding_dimensions=resolved_settings.embedding_dimensions,
-            embedding_model=resolved_settings.embedding_model,
+        evidence_store = PostgresEvidenceStore(database)
+        embedder = build_embedding_provider(
+            resolved_settings.retrieval_embedding_key,
+            cache_path=resolved_settings.hf_cache_path,
+            device=resolved_settings.embedding_device,
         )
         checkpoint_store = PostgresCheckpointStore(database)
         return ResearchService(
@@ -244,7 +246,8 @@ def build_default_service(settings: Settings | None = None) -> ResearchService:
             settings=resolved_settings,
             retriever=PostgresHybridRetriever(
                 database,
-                embedding_dimensions=resolved_settings.embedding_dimensions,
+                embedder=embedder,
+                embedding_model_key=resolved_settings.retrieval_embedding_key,
                 candidate_limit=resolved_settings.max_retrieval_candidates,
             ),
             checkpointer=checkpoint_store.saver,

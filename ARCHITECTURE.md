@@ -135,6 +135,14 @@ Dense and lexical candidate lists are logged separately. Retrieval returns a
 small evidence envelope and stable ids; full source content stays in the store.
 This keeps LangGraph checkpoints small and makes retrieval evaluation possible.
 
+Evidence ingestion and embedding materialization are separate operations.
+`embedding_models` pins provider, model id, revision, dimensions, normalization,
+and encoding configuration; `evidence_embeddings` keys each vector by both
+model space and evidence id and records the source-text hash. Benchmark queries
+perform exact cosine search after company and model filtering so an approximate
+mixed-model index cannot contaminate model selection. Once an embedding winner
+is approved, it may receive its own partial HNSW index for serving.
+
 Derived metrics use a calculation registry. Each formula names its concepts,
 period selection rule, unit rule, and rounding policy. Calculations emit
 `CalculationEvidence`; an LLM may request a calculation but may not perform the
@@ -205,17 +213,19 @@ The eval harness has independent datasets and metrics:
 | Layer | Primary measures | Gate behavior |
 | --- | --- | --- |
 | Parsing | section/table boundary accuracy, provenance completeness | zero missing required provenance |
-| Retrieval | Recall@k, MRR, nDCG, context precision | compare dense, lexical, fused, reranked stages |
+| Retrieval | Recall@k, MRR, ID context precision, all-required@k | compare dense, lexical, fused, reranked stages |
 | Facts | exact concept/period/unit match, calculation accuracy | exact match for gold numeric cases |
 | Verification | precision/recall/F1 by verdict and claim type | prioritize low false-pass rate |
 | Generation | claim coverage, groundedness, citation accuracy, relevance | paired regression against approved baseline |
 | System | success rate, revisions, p50/p95 latency, cost/report | budgets are tracked and enforced separately |
 
 The golden set is source-controlled as manifests containing question, snapshot,
-gold evidence ids, acceptable answers, question type, and reviewer status. LLM-
-generated examples are never admitted without human verification. CI uses a
-small deterministic smoke set; scheduled or manually approved jobs run the full
-model-backed suite. Baseline changes require a checked-in diff and rationale.
+gold evidence ids, copied source locators, acceptable answers, question type,
+and reviewer status. Machine source verification and human approval are
+separate states. LLM-generated examples are never admitted to an approved set
+without human verification. CI uses a small deterministic smoke set; scheduled
+or manually approved jobs run the full model-backed suite. Baseline changes
+require a checked-in diff and rationale.
 
 ## 9. Observability, security, and compliance
 
@@ -258,4 +268,3 @@ Scale by measured bottleneck:
   or ownership boundaries justify them.
 - **Price prediction/backtesting claims:** out of scope. Calibration measures
   whether stated premises and near-term fundamental predictions later held.
-

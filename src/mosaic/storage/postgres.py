@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
@@ -16,7 +18,7 @@ from pydantic import TypeAdapter
 
 from mosaic.domain.identifiers import normalize_cik
 from mosaic.domain.models import Company, Evidence, ResearchReport, RunEvent
-from mosaic.retrieval.hybrid import HashingEmbedder, evidence_text
+from mosaic.retrieval.hybrid import evidence_text
 
 _EVIDENCE_ADAPTER: TypeAdapter[Evidence] = TypeAdapter(Evidence)
 
@@ -65,22 +67,10 @@ def _configure_connection(connection: psycopg.Connection[Any]) -> None:
 
 
 class PostgresEvidenceStore:
-    """Store typed evidence as JSONB plus searchable text and pinned embeddings."""
+    """Store typed evidence and search text independently from embedding versions."""
 
-    def __init__(
-        self,
-        database: PostgresDatabase,
-        *,
-        embedding_dimensions: int = 1024,
-        embedding_model: str = "mosaic-hashing-v1",
-        embedding_revision: str | None = None,
-    ) -> None:
+    def __init__(self, database: PostgresDatabase) -> None:
         self.database = database
-        self._embedder = HashingEmbedder(dimensions=embedding_dimensions)
-        self._embedding_model = embedding_model
-        self._embedding_revision = (
-            embedding_revision or f"{embedding_model}-d{embedding_dimensions}"
-        )
 
     def register_company(self, company: Company) -> None:
         with self.database.pool.connection() as connection:
@@ -140,30 +130,23 @@ class PostgresEvidenceStore:
             for record in materialized:
                 body = record.model_dump(mode="json")
                 search_text = evidence_text(record)
-                embedding = self._embedder.embed(search_text)
                 cursor = connection.execute(
                     """
                     INSERT INTO evidence (
-                        evidence_id, source_id, company_cik, kind, body, search_text,
-                        embedding, embedding_model, embedding_revision, created_at
+                        evidence_id, source_id, company_cik, kind, body, search_text, created_at
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (evidence_id) DO UPDATE SET
                         source_id = EXCLUDED.source_id,
                         company_cik = EXCLUDED.company_cik,
                         kind = EXCLUDED.kind,
                         body = EXCLUDED.body,
-                        search_text = EXCLUDED.search_text,
-                        embedding = EXCLUDED.embedding,
-                        embedding_model = EXCLUDED.embedding_model,
-                        embedding_revision = EXCLUDED.embedding_revision
+                        search_text = EXCLUDED.search_text
                     WHERE
                         (evidence.body #- '{source,retrieved_at}' #- '{created_at}')
                             IS DISTINCT FROM
                         (EXCLUDED.body #- '{source,retrieved_at}' #- '{created_at}')
                         OR evidence.search_text IS DISTINCT FROM EXCLUDED.search_text
-                        OR evidence.embedding_model IS DISTINCT FROM EXCLUDED.embedding_model
-                        OR evidence.embedding_revision IS DISTINCT FROM EXCLUDED.embedding_revision
                     RETURNING evidence_id
                     """,
                     (
@@ -173,9 +156,6 @@ class PostgresEvidenceStore:
                         record.kind.value,
                         Jsonb(body),
                         search_text,
-                        embedding,
-                        self._embedding_model,
-                        self._embedding_revision,
                         record.created_at,
                     ),
                 )
@@ -210,6 +190,217 @@ class PostgresEvidenceStore:
                 (canonical,),
             ).fetchall()
         return [_EVIDENCE_ADAPTER.validate_python(row["body"]) for row in rows]
+
+
+@dataclass(frozen=True)
+class PendingEmbedding:
+    evidence_id: str
+    search_text: str
+    search_text_sha256: str
+
+
+@dataclass(frozen=True)
+class EmbeddingWrite:
+    evidence_id: str
+    search_text_sha256: str
+    embedding: np.ndarray[Any, np.dtype[np.float32]]
+
+
+@dataclass(frozen=True)
+class EmbeddingCoverage:
+    total_evidence: int
+    current_embeddings: int
+
+    @property
+    def complete(self) -> bool:
+        return self.total_evidence == self.current_embeddings
+
+
+class PostgresEmbeddingStore:
+    """Persist multiple embedding spaces without mixing their vector geometry."""
+
+    def __init__(self, database: PostgresDatabase) -> None:
+        self.database = database
+
+    def register_model(
+        self,
+        *,
+        model_key: str,
+        provider: str,
+        model_id: str,
+        revision: str,
+        dimensions: int,
+        normalized: bool,
+        configuration: dict[str, Any],
+    ) -> None:
+        identity = (provider, model_id, revision, dimensions, normalized)
+        with self.database.pool.connection() as connection, connection.transaction():
+            existing = connection.execute(
+                """
+                SELECT provider, model_id, revision, dimensions, normalized
+                FROM embedding_models WHERE model_key = %s
+                """,
+                (model_key,),
+            ).fetchone()
+            if existing is not None:
+                stored = (
+                    existing["provider"],
+                    existing["model_id"],
+                    existing["revision"],
+                    int(existing["dimensions"]),
+                    bool(existing["normalized"]),
+                )
+                if stored != identity:
+                    raise ValueError(f"model key {model_key!r} is already registered differently")
+                connection.execute(
+                    "UPDATE embedding_models SET configuration = %s WHERE model_key = %s",
+                    (Jsonb(configuration), model_key),
+                )
+                return
+            connection.execute(
+                """
+                INSERT INTO embedding_models (
+                    model_key, provider, model_id, revision, dimensions,
+                    normalized, configuration
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    model_key,
+                    provider,
+                    model_id,
+                    revision,
+                    dimensions,
+                    normalized,
+                    Jsonb(configuration),
+                ),
+            )
+
+    def next_pending(
+        self,
+        *,
+        model_key: str,
+        batch_size: int,
+        company_ciks: tuple[str, ...] = (),
+    ) -> list[PendingEmbedding]:
+        if batch_size < 1:
+            raise ValueError("batch_size must be at least 1")
+        company_filter = ""
+        parameters: list[Any] = [model_key]
+        if company_ciks:
+            company_filter = "AND e.company_cik = ANY(%s)"
+            parameters.append(list(company_ciks))
+        parameters.append(batch_size)
+        with self.database.pool.connection() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT
+                    e.evidence_id,
+                    e.search_text,
+                    encode(digest(e.search_text, 'sha256'), 'hex') AS search_text_sha256
+                FROM evidence AS e
+                LEFT JOIN evidence_embeddings AS ee
+                  ON ee.evidence_id = e.evidence_id AND ee.model_key = %s
+                WHERE (
+                    ee.evidence_id IS NULL
+                    OR ee.search_text_sha256 IS DISTINCT FROM
+                       encode(digest(e.search_text, 'sha256'), 'hex')
+                )
+                {company_filter}
+                -- Group similarly sized inputs so transformer batches do not
+                -- pad every row to an unrelated long table or filing chunk.
+                ORDER BY
+                    CASE e.kind
+                        WHEN 'text' THEN 0
+                        WHEN 'table' THEN 1
+                        ELSE 2
+                    END,
+                    length(e.search_text),
+                    e.evidence_id
+                LIMIT %s
+                """,
+                parameters,
+            ).fetchall()
+        return [
+            PendingEmbedding(
+                evidence_id=str(row["evidence_id"]),
+                search_text=str(row["search_text"]),
+                search_text_sha256=str(row["search_text_sha256"]),
+            )
+            for row in rows
+        ]
+
+    def upsert(
+        self,
+        *,
+        model_key: str,
+        dimensions: int,
+        normalized: bool,
+        rows: Iterable[EmbeddingWrite],
+    ) -> int:
+        materialized = list(rows)
+        if not materialized:
+            return 0
+        with self.database.pool.connection() as connection, connection.transaction():
+            for row in materialized:
+                if row.embedding.shape != (dimensions,):
+                    raise ValueError(
+                        f"embedding for {row.evidence_id} has shape {row.embedding.shape}"
+                    )
+                connection.execute(
+                    """
+                    INSERT INTO evidence_embeddings (
+                        model_key, evidence_id, search_text_sha256, dimensions,
+                        normalized, embedding
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (model_key, evidence_id) DO UPDATE SET
+                        search_text_sha256 = EXCLUDED.search_text_sha256,
+                        dimensions = EXCLUDED.dimensions,
+                        normalized = EXCLUDED.normalized,
+                        embedding = EXCLUDED.embedding,
+                        updated_at = now()
+                    """,
+                    (
+                        model_key,
+                        row.evidence_id,
+                        row.search_text_sha256,
+                        dimensions,
+                        normalized,
+                        row.embedding,
+                    ),
+                )
+        return len(materialized)
+
+    def coverage(self, *, model_key: str, company_ciks: tuple[str, ...] = ()) -> EmbeddingCoverage:
+        company_filter = ""
+        parameters: list[Any] = [model_key]
+        if company_ciks:
+            company_filter = "WHERE e.company_cik = ANY(%s)"
+            parameters.append(list(company_ciks))
+        with self.database.pool.connection() as connection:
+            row = connection.execute(
+                f"""
+                SELECT
+                    count(*) AS total_evidence,
+                    count(*) FILTER (
+                        WHERE ee.evidence_id IS NOT NULL
+                          AND ee.search_text_sha256 =
+                              encode(digest(e.search_text, 'sha256'), 'hex')
+                    ) AS current_embeddings
+                FROM evidence AS e
+                LEFT JOIN evidence_embeddings AS ee
+                  ON ee.evidence_id = e.evidence_id AND ee.model_key = %s
+                {company_filter}
+                """,
+                parameters,
+            ).fetchone()
+        if row is None:
+            return EmbeddingCoverage(total_evidence=0, current_embeddings=0)
+        return EmbeddingCoverage(
+            total_evidence=int(row["total_evidence"]),
+            current_embeddings=int(row["current_embeddings"]),
+        )
 
 
 class PostgresRunStore:

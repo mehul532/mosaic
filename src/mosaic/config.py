@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     storage_backend: Literal["memory", "postgres"] = "memory"
     database_url: str = "postgresql+psycopg://mosaic:mosaic@localhost:5432/mosaic"
     embedding_dimensions: int = Field(default=1024, ge=32, le=4096)
-    embedding_model: str = "mosaic-hashing-v1"
+    retrieval_embedding_key: str = "mosaic-hashing-v1@d1024"
+    embedding_device: str = "auto"
+    hf_cache_path: Path = Path("artifacts/hf-cache")
     artifact_path: Path = Path("artifacts/raw")
     trace_path: Path = Path("traces/mosaic.jsonl")
     groundedness_threshold: float = Field(default=0.85, ge=0, le=1)

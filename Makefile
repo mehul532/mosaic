@@ -1,9 +1,12 @@
-.PHONY: install check test integration-test lint typecheck format run demo eval db-setup seed-demo
+.PHONY: install install-ml check test integration-test lint typecheck format run demo eval db-setup seed-demo
 
 install:
 	python3 -m venv .venv
 	.venv/bin/python -m pip install --upgrade pip
 	.venv/bin/python -m pip install -e '.[dev,postgres]'
+
+install-ml:
+	.venv/bin/python -m pip install -e '.[ml]'
 
 check: lint typecheck test
 

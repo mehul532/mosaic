@@ -1,0 +1,811 @@
+{
+  "schema_version": "1.0",
+  "snapshot_id": "snp_46c32f7c6558802cb113cac5",
+  "created_at": "2026-07-16T08:22:22.836107Z",
+  "tickers": [
+    "AAPL",
+    "BDX",
+    "STZ",
+    "NKE",
+    "CVS",
+    "LYB",
+    "ISRG",
+    "ROK",
+    "TER",
+    "SYM"
+  ],
+  "companies": [
+    {
+      "ticker": "AAPL",
+      "company_cik": "0000320193",
+      "name": "Apple Inc.",
+      "evidence_count": 6928,
+      "evidence_digest": "b7e6a202dbf7a6bfab2f54c2c54209e817bec94064477c2ff274041b635f98a6"
+    },
+    {
+      "ticker": "BDX",
+      "company_cik": "0000010795",
+      "name": "BECTON DICKINSON & CO",
+      "evidence_count": 8162,
+      "evidence_digest": "f3bb7c780f2e9600e695e18fbcf0b0ebfe9f4036e7559e336deed1deb00a6941"
+    },
+    {
+      "ticker": "CVS",
+      "company_cik": "0000064803",
+      "name": "CVS HEALTH Corp",
+      "evidence_count": 12501,
+      "evidence_digest": "412f0943e322fdfe9b4136c0b4d7bb3b700b0670a993f6a212b4a19bbf8bc992"
+    },
+    {
+      "ticker": "ISRG",
+      "company_cik": "0001035267",
+      "name": "INTUITIVE SURGICAL INC",
+      "evidence_count": 10823,
+      "evidence_digest": "559d330e2885aeb06cee9d311bbebda13f6c4a567435ef1ad864c88598574659"
+    },
+    {
+      "ticker": "LYB",
+      "company_cik": "0001489393",
+      "name": "LyondellBasell Industries N.V.",
+      "evidence_count": 9506,
+      "evidence_digest": "11134b1277e171ec2240ac6b3aba59e5f18f05dae1c83ad4f29e859932bd76e5"
+    },
+    {
+      "ticker": "NKE",
+      "company_cik": "0000320187",
+      "name": "NIKE, Inc.",
+      "evidence_count": 7810,
+      "evidence_digest": "2af17c75d86546ddc20f5431e8b19a31c8b07579ba34e08b2b4ec4b75744ae74"
+    },
+    {
+      "ticker": "ROK",
+      "company_cik": "0001024478",
+      "name": "ROCKWELL AUTOMATION, INC",
+      "evidence_count": 10109,
+      "evidence_digest": "75ee4e94d2c9a08141a5d11d602edf3464a7f195c26eccdf9ad5e953d1846d85"
+    },
+    {
+      "ticker": "STZ",
+      "company_cik": "0000016918",
+      "name": "CONSTELLATION BRANDS, INC.",
+      "evidence_count": 9659,
+      "evidence_digest": "b35c67904c6114c47e3f5c1c0a292f8ea2792ba2a2db6e5481ad9cda59070a0e"
+    },
+    {
+      "ticker": "SYM",
+      "company_cik": "0001837240",
+      "name": "Symbotic Inc.",
+      "evidence_count": 7347,
+      "evidence_digest": "53092b68dcd5c3266366a4854836ad3a999fb379217885cb4ba72446bdbc4368"
+    },
+    {
+      "ticker": "TER",
+      "company_cik": "0000097210",
+      "name": "TERADYNE, INC",
+      "evidence_count": 13449,
+      "evidence_digest": "12b302e64ab56efc0630f3684df73e2880da217509e3f3591ba76205594d3a1c"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "src_98b40edbf6630fa53ef61eae",
+      "company_cik": "0000010795",
+      "accession": "0000010795-23-000098",
+      "form": "10-K",
+      "filed_at": "2023-11-21",
+      "content_sha256": "d05cbc8a8f58aad63cb4ac68db81fdb53090dae2a91a4c5fd180496eb5f51d46",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 370
+    },
+    {
+      "source_id": "src_a7c4b1139938d240f04b02f1",
+      "company_cik": "0000010795",
+      "accession": "0000010795-24-000084",
+      "form": "10-K",
+      "filed_at": "2024-11-27",
+      "content_sha256": "32f90b06d4869e50b2976e08a4916e86ae7ff2ab9119b1a7d2f14ed77c4c7253",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 390
+    },
+    {
+      "source_id": "src_ae7dad25728d50a3a2721388",
+      "company_cik": "0000010795",
+      "accession": "0000010795-25-000072",
+      "form": "10-Q",
+      "filed_at": "2025-08-07",
+      "content_sha256": "cf7cfa3f261e45639f163ae7027323f850570300d61e7904e8a96f2e48643510",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 179
+    },
+    {
+      "source_id": "src_bedb88425bfad2141d668ac3",
+      "company_cik": "0000010795",
+      "accession": "0000010795-25-000099",
+      "form": "10-K",
+      "filed_at": "2025-11-25",
+      "content_sha256": "489f3d45acf295371f3b33b95a5f93b6cb31c70fc2119a0057e7a923d0c3035a",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 394
+    },
+    {
+      "source_id": "src_e2ac38dc498d0125d41ab4d7",
+      "company_cik": "0000010795",
+      "accession": "0000010795-26-000005",
+      "form": "10-Q",
+      "filed_at": "2026-02-09",
+      "content_sha256": "5031dbac28e0105cb74e8dfcff029c87bce8eba567fa5ad446bd7527b0951737",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 6446
+    },
+    {
+      "source_id": "src_f825425195bc83b4ffb27c70",
+      "company_cik": "0000010795",
+      "accession": "0000010795-26-000005",
+      "form": "10-Q",
+      "filed_at": "2026-02-09",
+      "content_sha256": "a416aef3c0b94f41e41c3113eac807e42de5b10e0aec3d9bcb27ef4f07f1dd8b",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 175
+    },
+    {
+      "source_id": "src_1cbdabe8dbeb64c6e7abb6a1",
+      "company_cik": "0000010795",
+      "accession": "0000010795-26-000026",
+      "form": "10-Q",
+      "filed_at": "2026-05-07",
+      "content_sha256": "532094cf8d8624df74243f99208a2bb9286179d6537430b3903403a3415efa8a",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 208
+    },
+    {
+      "source_id": "src_8f4ef0fa7c85377055cd9009",
+      "company_cik": "0000016918",
+      "accession": "0000016918-24-000054",
+      "form": "10-K",
+      "filed_at": "2024-04-23",
+      "content_sha256": "c4841f777f562bdfa4895f0fa5130bf29921c0d9ac76e4a362a904fe52cc8e34",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 520
+    },
+    {
+      "source_id": "src_54a59e3eca07f5e5a076529f",
+      "company_cik": "0000016918",
+      "accession": "0000016918-25-000004",
+      "form": "10-Q",
+      "filed_at": "2025-01-10",
+      "content_sha256": "8cfd3f3f6663ebdb5e2a8432d7f4a4e82084d975231e5f91a8edf9238b8d0a67",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 7281
+    },
+    {
+      "source_id": "src_aee204ed49bbb22860861d39",
+      "company_cik": "0000016918",
+      "accession": "0000016918-25-000022",
+      "form": "10-K",
+      "filed_at": "2025-04-23",
+      "content_sha256": "baee973af32222ab3f10fc80feeeda3567acd791cb4542433f9cfa7b39d03868",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 523
+    },
+    {
+      "source_id": "src_f6e8747db1a04521af5bd8b5",
+      "company_cik": "0000016918",
+      "accession": "0000016918-25-000141",
+      "form": "10-Q",
+      "filed_at": "2025-10-07",
+      "content_sha256": "0dd879be8351c6be4fd4978b4d9406c7ed28972999fc62017c2ea5cb04e297a3",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 295
+    },
+    {
+      "source_id": "src_56b93e5f0734d179fdf132bb",
+      "company_cik": "0000016918",
+      "accession": "0000016918-26-000005",
+      "form": "10-Q",
+      "filed_at": "2026-01-08",
+      "content_sha256": "800967d8c031fbc3be6b665beecacc4ced7533c92e8d732258aaf58a257d4bc5",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 290
+    },
+    {
+      "source_id": "src_7c8a59774c77c3e7eecab5a3",
+      "company_cik": "0000016918",
+      "accession": "0000016918-26-000011",
+      "form": "10-K",
+      "filed_at": "2026-04-22",
+      "content_sha256": "e0bd98e90d432c60de6b29609daab1ca81d957f42cec516fb8bcc3505ed76207",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 528
+    },
+    {
+      "source_id": "src_42062639059059a7c589c6f2",
+      "company_cik": "0000016918",
+      "accession": "0000016918-26-000029",
+      "form": "10-Q",
+      "filed_at": "2026-07-01",
+      "content_sha256": "434ed7564874aa0254e3bfbe3ab9de6eae454d95ba33228fab84ce7c4800f942",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 222
+    },
+    {
+      "source_id": "src_02c328ff94c539a292dd16fa",
+      "company_cik": "0000064803",
+      "accession": "0000064803-24-000007",
+      "form": "10-K",
+      "filed_at": "2024-02-07",
+      "content_sha256": "ff2db647494a7e51347e6b36973d8c3e05548133cf1a29524dc6b73448d70540",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 682
+    },
+    {
+      "source_id": "src_3646d953c461c15697b37734",
+      "company_cik": "0000064803",
+      "accession": "0000064803-25-000007",
+      "form": "10-K",
+      "filed_at": "2025-02-12",
+      "content_sha256": "d84c5415289a14a95278e9011874c9da9b12957d0c9db1f137607c009409548f",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 660
+    },
+    {
+      "source_id": "src_407ceaa776593d2a55584b05",
+      "company_cik": "0000064803",
+      "accession": "0000064803-25-000024",
+      "form": "10-Q",
+      "filed_at": "2025-07-31",
+      "content_sha256": "71fd87093373a74efce2c9cab5c42ede43e4ff3ea9f5ad3d1413bd96e39a3acc",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 223
+    },
+    {
+      "source_id": "src_0326c24e4929ca8c1d420325",
+      "company_cik": "0000064803",
+      "accession": "0000064803-25-000037",
+      "form": "10-Q",
+      "filed_at": "2025-10-29",
+      "content_sha256": "766ce4a17f259466e102edcac5dfcfee82ef0a6e620885ddfac8750ba701c254",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 9920
+    },
+    {
+      "source_id": "src_fd74eb3649a056c366133e38",
+      "company_cik": "0000064803",
+      "accession": "0000064803-25-000037",
+      "form": "10-Q",
+      "filed_at": "2025-10-29",
+      "content_sha256": "ee1f9a5218ce7da81c73b50b3a9aecda356924d9e4c30a10446cc571ec7982a4",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 248
+    },
+    {
+      "source_id": "src_bd648f044cffb75af72424ab",
+      "company_cik": "0000064803",
+      "accession": "0000064803-26-000010",
+      "form": "10-K",
+      "filed_at": "2026-02-10",
+      "content_sha256": "422bac70c4d888c89306c113ee8cdf6b84367bd5917b32ca098b07153f9decec",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 607
+    },
+    {
+      "source_id": "src_e9c48e8e937b9421ffc674b3",
+      "company_cik": "0000064803",
+      "accession": "0000064803-26-000052",
+      "form": "10-Q",
+      "filed_at": "2026-05-06",
+      "content_sha256": "d81c49dedd65645d3aec73da236edb29fdd168dabca66bc8b9524fc562e59e2d",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 161
+    },
+    {
+      "source_id": "src_be48dd83ba90e8e554623a5b",
+      "company_cik": "0000097210",
+      "accession": "0001193125-22-143504",
+      "form": "10-Q",
+      "filed_at": "2022-05-06",
+      "content_sha256": "f84c18a808fec2e7871152ae52afd891858a5723543dbdb11508c042feb5049c",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 11060
+    },
+    {
+      "source_id": "src_34279544b7b2370d9e8b1e94",
+      "company_cik": "0000097210",
+      "accession": "0000950170-24-018701",
+      "form": "10-K",
+      "filed_at": "2024-02-22",
+      "content_sha256": "6eedcbcfe99ea09dadef5595ab09f160d920366d2b5370641def360bcc55ccc7",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 453
+    },
+    {
+      "source_id": "src_7f11e25d5678037282eb1099",
+      "company_cik": "0000097210",
+      "accession": "0000950170-25-023784",
+      "form": "10-K",
+      "filed_at": "2025-02-20",
+      "content_sha256": "1db764286f849b17a7faf95a99974e35c3df806016ba0ce23b74c020b964574e",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 474
+    },
+    {
+      "source_id": "src_e3f9538ec96f5c38b91853ee",
+      "company_cik": "0000097210",
+      "accession": "0000950170-25-101248",
+      "form": "10-Q",
+      "filed_at": "2025-08-01",
+      "content_sha256": "14079f01899ca52787ec880c5412f868adba2951e5e30412e8afb32540d528ad",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 294
+    },
+    {
+      "source_id": "src_46cc7398901e6125bc06c459",
+      "company_cik": "0000097210",
+      "accession": "0001193125-25-258477",
+      "form": "10-Q",
+      "filed_at": "2025-10-30",
+      "content_sha256": "2563defb9b0ea38ebd59f8e4177989698fe801f51dd64a6f7776064fe90b276b",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 293
+    },
+    {
+      "source_id": "src_9c94c9f1879c3b1aab4aefbe",
+      "company_cik": "0000097210",
+      "accession": "0001193125-26-059002",
+      "form": "10-K",
+      "filed_at": "2026-02-19",
+      "content_sha256": "170bf71d38b5cd692879956e0c89c1594dd74b776401ca79bb33d734d68694bb",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 621
+    },
+    {
+      "source_id": "src_cf316d840b253ecf262cd23c",
+      "company_cik": "0000097210",
+      "accession": "0001193125-26-201058",
+      "form": "10-Q",
+      "filed_at": "2026-05-01",
+      "content_sha256": "ab3c5d0e6e90c3f4f6cc4d648d57cca306eeb391d5574519d6c6a4422535c375",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 254
+    },
+    {
+      "source_id": "src_1728712e65f5adade2592230",
+      "company_cik": "0000320187",
+      "accession": "0000320187-24-000044",
+      "form": "10-K",
+      "filed_at": "2024-07-25",
+      "content_sha256": "c008476940726ac30030bf6107dac89d783bcc627858751e780e8db96bb81700",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 343
+    },
+    {
+      "source_id": "src_8220a686acafd358219f20c6",
+      "company_cik": "0000320187",
+      "accession": "0000320187-25-000016",
+      "form": "10-Q",
+      "filed_at": "2025-04-03",
+      "content_sha256": "34367df467fc4035ee463634f03a3003a782f5b274bd0b24de5e766ad0390bbb",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 6280
+    },
+    {
+      "source_id": "src_ab4d3e596e2dae98741b2cce",
+      "company_cik": "0000320187",
+      "accession": "0000320187-25-000047",
+      "form": "10-K",
+      "filed_at": "2025-07-17",
+      "content_sha256": "ccd82759b90821813fd2efa622c97900d46eafceeaa2586ff82ddd4abdcc6cd1",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 337
+    },
+    {
+      "source_id": "src_f136b5085771c1c7874f37b3",
+      "company_cik": "0000320187",
+      "accession": "0000320187-25-000097",
+      "form": "10-Q",
+      "filed_at": "2025-10-01",
+      "content_sha256": "9164db64ed8bf8c2030a3f445679673ee0142f4e60300608324e27a9088f6772",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 147
+    },
+    {
+      "source_id": "src_97d6012d145abbfa50527868",
+      "company_cik": "0000320187",
+      "accession": "0000320187-25-000151",
+      "form": "10-Q",
+      "filed_at": "2025-12-30",
+      "content_sha256": "afda9df6b7e7b542d1db4ee2c82e83af6a622004d6459acf2c13a09a7a4234af",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 181
+    },
+    {
+      "source_id": "src_5396ab598ab32efcabe0205a",
+      "company_cik": "0000320187",
+      "accession": "0000320187-26-000037",
+      "form": "10-Q",
+      "filed_at": "2026-04-01",
+      "content_sha256": "1a5958d0a896849e8bb23035d7f2a938d5c60ab2a1a2e0be6393d9e5ff2b5206",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 183
+    },
+    {
+      "source_id": "src_0412c15fa524e5c018334f1d",
+      "company_cik": "0000320187",
+      "accession": "0000320187-26-000088",
+      "form": "10-K",
+      "filed_at": "2026-07-15",
+      "content_sha256": "6dd837804f1ede7b42ea6511402f3d01e59331ed3a362a88e1e4fc7269d7d41a",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 339
+    },
+    {
+      "source_id": "src_520d5be6514e5d57a01daeae",
+      "company_cik": "0000320193",
+      "accession": "0000320193-21-000065",
+      "form": "10-Q",
+      "filed_at": "2021-07-28",
+      "content_sha256": "b8dc854f48abdea412919930839856197a44ad9eb0e8621573ae307cf7008f11",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 6018
+    },
+    {
+      "source_id": "src_1f7f7fbf16be8e6411a00306",
+      "company_cik": "0000320193",
+      "accession": "0000320193-23-000106",
+      "form": "10-K",
+      "filed_at": "2023-11-03",
+      "content_sha256": "bda1f34435199672c16ecdf2034c650872d2cac8399ed0d179fc25450b080b90",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 212
+    },
+    {
+      "source_id": "src_756109de3e5625bc1adb24cf",
+      "company_cik": "0000320193",
+      "accession": "0000320193-24-000123",
+      "form": "10-K",
+      "filed_at": "2024-11-01",
+      "content_sha256": "24a830a0f1256e371d36a1f7f72e5e85a38037d1de2f6f966eb8457db42ff6d6",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 204
+    },
+    {
+      "source_id": "src_6067a45fe5cceb214c69d8c6",
+      "company_cik": "0000320193",
+      "accession": "0000320193-25-000073",
+      "form": "10-Q",
+      "filed_at": "2025-08-01",
+      "content_sha256": "ec86034c4029ea892d587f95cf5c9c2e3a08228929fbabf269dec3c1cb26d768",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 90
+    },
+    {
+      "source_id": "src_88afa193a7479f2a7f5f72b4",
+      "company_cik": "0000320193",
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "filed_at": "2025-10-31",
+      "content_sha256": "548ae59778cf08ee0f2ee088e7ece20d947076c3c01f74d2d65db4c2777e436a",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 205
+    },
+    {
+      "source_id": "src_3af0e66a1c065aa097a83301",
+      "company_cik": "0000320193",
+      "accession": "0000320193-26-000006",
+      "form": "10-Q",
+      "filed_at": "2026-01-30",
+      "content_sha256": "3a3d9336a924488440e83b811ba354f654738cc822b6eb69ed6063e8cf348542",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 88
+    },
+    {
+      "source_id": "src_5a47b2e78db0f7629aa10591",
+      "company_cik": "0000320193",
+      "accession": "0000320193-26-000001",
+      "form": "10-Q",
+      "filed_at": "2026-01-30",
+      "content_sha256": "0eeea3d2e51dc08e9008e4d9c98d158dd49473cf105a96f2d1652693152ebf1d",
+      "parser_version": "demo-v1",
+      "evidence_count": 3
+    },
+    {
+      "source_id": "src_dea53dfd639b111e5185784c",
+      "company_cik": "0000320193",
+      "accession": "0000320193-26-000013",
+      "form": "10-Q",
+      "filed_at": "2026-05-01",
+      "content_sha256": "bb90060d61a273e51b5a472d65ae15d8b51bfd037ddf91e559f9d9adfe2a0228",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 107
+    },
+    {
+      "source_id": "src_4c630e3674618770703e17a1",
+      "company_cik": "0000320193",
+      "accession": null,
+      "form": null,
+      "filed_at": null,
+      "content_sha256": "d14da4737b2b6210b4f3b345e8332e875f15064b44e3dfc96daf9951f78498ed",
+      "parser_version": "demo-v1",
+      "evidence_count": 1
+    },
+    {
+      "source_id": "src_d9347f55700e72e39a7b3413",
+      "company_cik": "0001024478",
+      "accession": "0001024478-23-000090",
+      "form": "10-Q",
+      "filed_at": "2023-08-01",
+      "content_sha256": "f7804b161364c62ee9713e597c67913891b773193288b74132dbd73702bebbf5",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 8579
+    },
+    {
+      "source_id": "src_25b630dd76f58c89d0544191",
+      "company_cik": "0001024478",
+      "accession": "0001024478-23-000126",
+      "form": "10-K",
+      "filed_at": "2023-11-08",
+      "content_sha256": "545b14160bc9ac54ff85fbc07a105f69f7fc9a0a4d430cbdf13673ed4c3da9da",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 345
+    },
+    {
+      "source_id": "src_47e28c455a3813f0d1462f1e",
+      "company_cik": "0001024478",
+      "accession": "0001024478-24-000107",
+      "form": "10-K",
+      "filed_at": "2024-11-12",
+      "content_sha256": "5d96badf5a26994730b24e2cfa0e40a35c0d6f161d196105a1b217a4af51b418",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 346
+    },
+    {
+      "source_id": "src_6f155ce0e420e36458269e8a",
+      "company_cik": "0001024478",
+      "accession": "0001024478-25-000083",
+      "form": "10-Q",
+      "filed_at": "2025-08-06",
+      "content_sha256": "6214283b76ff5b3024082c0e9a9c71b5e2434754395aed157a5bb8592c9ca8d5",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 162
+    },
+    {
+      "source_id": "src_6f5bc3b626d403f0365d93d4",
+      "company_cik": "0001024478",
+      "accession": "0001024478-25-000116",
+      "form": "10-K",
+      "filed_at": "2025-11-12",
+      "content_sha256": "9688f22b776392907df6b29cf6a9b6aa308a27b3ed568e91a08c1cdaa7b20540",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 365
+    },
+    {
+      "source_id": "src_4bb77cfa71ee7a662122c4db",
+      "company_cik": "0001024478",
+      "accession": "0001024478-26-000005",
+      "form": "10-Q",
+      "filed_at": "2026-02-05",
+      "content_sha256": "c27c1d7ed0f163588aaf4ddf03b1e3145456a50f12b30e04e4ba863ce7cd9ffc",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 141
+    },
+    {
+      "source_id": "src_d46ab61cb4fc8d4d5104a05e",
+      "company_cik": "0001024478",
+      "accession": "0001024478-26-000022",
+      "form": "10-Q",
+      "filed_at": "2026-05-05",
+      "content_sha256": "8309ed645705137c1883c1dffd6396d56f23fe83536a5903b3558baf665f9ca9",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 171
+    },
+    {
+      "source_id": "src_39f40e6df19dea529ab884c6",
+      "company_cik": "0001035267",
+      "accession": "0001035267-23-000019",
+      "form": "10-K",
+      "filed_at": "2023-02-10",
+      "content_sha256": "bd39b96d6b052feccedb5f227ecfb6bc34ae75842452edc8a7ea79f720a6530c",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 8858
+    },
+    {
+      "source_id": "src_f23f2bcbb4977fcf487a80e5",
+      "company_cik": "0001035267",
+      "accession": "0001035267-24-000021",
+      "form": "10-K",
+      "filed_at": "2024-01-31",
+      "content_sha256": "ebf9cc4c4ace9596fcf2927aa1b6f3bd91c9a48e81a5de0bb6fc39fa814bcc8e",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 454
+    },
+    {
+      "source_id": "src_75b35257ecb16224ad637231",
+      "company_cik": "0001035267",
+      "accession": "0001035267-25-000017",
+      "form": "10-K",
+      "filed_at": "2025-01-31",
+      "content_sha256": "e6e5953e31e1177fc46a7c229d5f9d6eee2c1545684a307d9fb6426e6297e94b",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 447
+    },
+    {
+      "source_id": "src_4ea79c2462754e75681c50d1",
+      "company_cik": "0001035267",
+      "accession": "0001035267-25-000192",
+      "form": "10-Q",
+      "filed_at": "2025-07-23",
+      "content_sha256": "5831c6568e56d01fb9124721f2ab93dce519a43d1cb2c27f9d62a66712607b4b",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 211
+    },
+    {
+      "source_id": "src_83dd217a59b283fc49ead17d",
+      "company_cik": "0001035267",
+      "accession": "0001035267-25-000209",
+      "form": "10-Q",
+      "filed_at": "2025-10-22",
+      "content_sha256": "18c16b775265a84351e3c9b52607fb880a97074895927b160d3d82e35b392583",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 205
+    },
+    {
+      "source_id": "src_e111d76ffd2482943133b839",
+      "company_cik": "0001035267",
+      "accession": "0001035267-26-000010",
+      "form": "10-K",
+      "filed_at": "2026-02-03",
+      "content_sha256": "71fc0975ef819c16142d85614e92112e513445a24e4b808775607063f960c593",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 451
+    },
+    {
+      "source_id": "src_8dcee91261e74f761e29a825",
+      "company_cik": "0001035267",
+      "accession": "0001035267-26-000032",
+      "form": "10-Q",
+      "filed_at": "2026-04-22",
+      "content_sha256": "ddd58099c2ff7bd749abd51c1cee1e61a50337efd701a536659fbc9e5411f963",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 197
+    },
+    {
+      "source_id": "src_5992380177d16911eaf88828",
+      "company_cik": "0001489393",
+      "accession": "0001489393-22-000009",
+      "form": "10-K",
+      "filed_at": "2022-02-24",
+      "content_sha256": "8733cdf70fd1f962d91cab604bea675d755a30d5c1d51a6b9cecf7c46810e095",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 7682
+    },
+    {
+      "source_id": "src_495c8f50ae065f55c7e59969",
+      "company_cik": "0001489393",
+      "accession": "0001489393-24-000012",
+      "form": "10-K",
+      "filed_at": "2024-02-22",
+      "content_sha256": "f719d229298dfe906df40bf4a4993060f6311e46390fab595719d11fd8a73f41",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 441
+    },
+    {
+      "source_id": "src_28975e6728d9aca7575f93bb",
+      "company_cik": "0001489393",
+      "accession": "0001489393-25-000008",
+      "form": "10-K",
+      "filed_at": "2025-02-27",
+      "content_sha256": "41b412f976abef4c5c5b8d9cded65c4e8b8fb73cfb6198639fcfd60bd1647290",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 440
+    },
+    {
+      "source_id": "src_a8604fa6b8d403202c66c634",
+      "company_cik": "0001489393",
+      "accession": "0001489393-25-000041",
+      "form": "10-Q",
+      "filed_at": "2025-08-01",
+      "content_sha256": "eb68b59543ff77d6bf9d7db8d9f051ae97d961a069f1f750d18ea90e13912d5f",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 173
+    },
+    {
+      "source_id": "src_395f180a1ffc9f0953c0020d",
+      "company_cik": "0001489393",
+      "accession": "0001489393-25-000056",
+      "form": "10-Q",
+      "filed_at": "2025-10-31",
+      "content_sha256": "8c1b932648b66a6954ef3facc7738b94dac443dea0d795c3184a65e0c5422f3e",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 182
+    },
+    {
+      "source_id": "src_031be83a8ce13dba37f985e0",
+      "company_cik": "0001489393",
+      "accession": "0001489393-26-000012",
+      "form": "10-K",
+      "filed_at": "2026-02-20",
+      "content_sha256": "c4e1acecbfafff0c69200210e1b2fb3cb8694145267da590fd17247b28c604ab",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 439
+    },
+    {
+      "source_id": "src_bb3acccd23d85eb48814d48b",
+      "company_cik": "0001489393",
+      "accession": "0001489393-26-000028",
+      "form": "10-Q",
+      "filed_at": "2026-05-01",
+      "content_sha256": "57b0f2c090d71a37bd1fed2c69a985289a7f1d7ca1785c0b774a56ee16cef78b",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 149
+    },
+    {
+      "source_id": "src_a6f0aca4167dee39546e750e",
+      "company_cik": "0001837240",
+      "accession": "0001837240-23-000189",
+      "form": "10-K",
+      "filed_at": "2023-12-11",
+      "content_sha256": "5219ad1c3d147230ed0da62c92108e4fdb02a8ab1fef0094c8a6775a41fcdc46",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 368
+    },
+    {
+      "source_id": "src_261c3ba4f5ff3cceeb59c08c",
+      "company_cik": "0001837240",
+      "accession": "0001837240-24-000111",
+      "form": "10-Q",
+      "filed_at": "2024-05-07",
+      "content_sha256": "e60f03906e17665f095dcb70e428f8b7f6ca3d5c2cb803648a3f79ae8e15307a",
+      "parser_version": "companyfacts-v1",
+      "evidence_count": 5621
+    },
+    {
+      "source_id": "src_b42b6c28f4ea0b9e0f30bceb",
+      "company_cik": "0001837240",
+      "accession": "0001837240-24-000232",
+      "form": "10-K",
+      "filed_at": "2024-12-04",
+      "content_sha256": "614ff9d8c55ce682331a1b51460bb6ffdf0911886a2df9c17ce6b09f2632479b",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 394
+    },
+    {
+      "source_id": "src_e45777893d834878e11607b2",
+      "company_cik": "0001837240",
+      "accession": "0001837240-25-000263",
+      "form": "10-Q",
+      "filed_at": "2025-08-06",
+      "content_sha256": "596062c1acc7d12501957763d7921d72ee0cae0af30eb1a024f2ad78cc5f79ee",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 198
+    },
+    {
+      "source_id": "src_24ff5e56fff9f0dd24bd5d69",
+      "company_cik": "0001837240",
+      "accession": "0001837240-25-000278",
+      "form": "10-K",
+      "filed_at": "2025-11-24",
+      "content_sha256": "49612dfd710b834c43f9b94d1ebea8a2ff4f4558cfedea7f0e0a17de93b1ea14",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 371
+    },
+    {
+      "source_id": "src_894816c8847e6e0e58bb2a5f",
+      "company_cik": "0001837240",
+      "accession": "0001837240-26-000009",
+      "form": "10-Q",
+      "filed_at": "2026-02-04",
+      "content_sha256": "e478649e384af359a95bb6bdf0607f2d8b743c425502248fa2ffb603685dbc33",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 187
+    },
+    {
+      "source_id": "src_ec4b231d14e5a1791a95b699",
+      "company_cik": "0001837240",
+      "accession": "0001837240-26-000024",
+      "form": "10-Q",
+      "filed_at": "2026-05-06",
+      "content_sha256": "709e6fe34ef0decb9e4c34883ef30bf31977cf9fa30f8f63975d5749f0515c9e",
+      "parser_version": "filing-html-v1",
+      "evidence_count": 208
+    }
+  ]
+}

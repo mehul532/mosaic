@@ -37,6 +37,24 @@ class SECIngestionResult(BaseModel):
     artifact_keys: tuple[str, ...] = ()
 
 
+class SECIngestionFailure(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    ticker: str
+    error_type: str
+    detail: str
+
+
+class SECBatchIngestionResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    requested_tickers: tuple[str, ...]
+    started_at: datetime
+    completed_at: datetime
+    results: tuple[SECIngestionResult, ...]
+    failures: tuple[SECIngestionFailure, ...]
+
+
 class SECIngestionService:
     def __init__(
         self,
@@ -71,10 +89,86 @@ class SECIngestionService:
         if company is None:
             raise ValueError(f"{ticker.upper()} is not present in the SEC company ticker map")
 
+        return await self._ingest_company(
+            company,
+            forms=normalized_forms,
+            limit_per_form=limit_per_form,
+            fact_years=fact_years,
+        )
+
+    async def ingest_batch(
+        self,
+        tickers: tuple[str, ...],
+        *,
+        forms: tuple[str, ...] = ("10-K", "10-Q"),
+        limit_per_form: int = 3,
+        fact_years: int = 5,
+    ) -> SECBatchIngestionResult:
+        """Ingest a de-duplicated basket while preserving per-company failures."""
+
+        if limit_per_form < 1:
+            raise ValueError("limit_per_form must be at least 1")
+        if fact_years < 1:
+            raise ValueError("fact_years must be at least 1")
+        requested = tuple(
+            dict.fromkeys(ticker.strip().upper() for ticker in tickers if ticker.strip())
+        )
+        if not requested:
+            raise ValueError("at least one ticker is required")
+        normalized_forms = tuple(dict.fromkeys(form.strip().upper() for form in forms))
+        started_at = datetime.now(timezone.utc)
+        ticker_map = await self._client.fetch_ticker_map()
+        results: list[SECIngestionResult] = []
+        failures: list[SECIngestionFailure] = []
+        for ticker in requested:
+            company = ticker_map.get(ticker)
+            if company is None:
+                failures.append(
+                    SECIngestionFailure(
+                        ticker=ticker,
+                        error_type="UnknownTicker",
+                        detail=f"{ticker} is not present in the SEC company ticker map",
+                    )
+                )
+                continue
+            try:
+                result = await self._ingest_company(
+                    company,
+                    forms=normalized_forms,
+                    limit_per_form=limit_per_form,
+                    fact_years=fact_years,
+                )
+            except Exception as exc:
+                failures.append(
+                    SECIngestionFailure(
+                        ticker=ticker,
+                        error_type=type(exc).__name__,
+                        detail=str(exc)[:2_000],
+                    )
+                )
+            else:
+                results.append(result)
+        return SECBatchIngestionResult(
+            requested_tickers=requested,
+            started_at=started_at,
+            completed_at=datetime.now(timezone.utc),
+            results=tuple(results),
+            failures=tuple(failures),
+        )
+
+    async def _ingest_company(
+        self,
+        company: Company,
+        *,
+        forms: tuple[str, ...],
+        limit_per_form: int,
+        fact_years: int,
+    ) -> SECIngestionResult:
+
         submissions = await self._client.fetch_submissions(company.cik)
         selected = select_recent_filings(
             submissions,
-            forms=normalized_forms,
+            forms=forms,
             limit_per_form=limit_per_form,
         )
         facts_payload = await self._client.fetch_company_facts(company.cik)
@@ -111,9 +205,7 @@ class SECIngestionService:
         )
         cutoff = datetime.now(timezone.utc).date() - timedelta(days=366 * fact_years)
         facts = [
-            fact
-            for fact in all_facts
-            if _retain_fact(fact, forms=normalized_forms, filed_on_or_after=cutoff)
+            fact for fact in all_facts if _retain_fact(fact, forms=forms, filed_on_or_after=cutoff)
         ]
         if self._artifact_store is not None and facts:
             stored_facts = self._artifact_store.put(
