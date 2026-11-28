@@ -11,7 +11,8 @@ __pycache__/
 htmlcov/
 .coverage
 dist/
-build/
+# Root-only: web/build/ holds source (sites-vite-plugin) that vite.config.ts imports.
+/build/
 *.egg-info/
 node_modules/
 web/dist/
