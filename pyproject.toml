@@ -69,7 +69,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["B008"]
 
 [tool.mypy]
-python_version = "3.10"
+# Recent NumPy stubs use Python 3.12 `type` statements; target the CI interpreter.
+python_version = "3.12"
 strict = true
 packages = ["mosaic"]
 plugins = ["pydantic.mypy"]
