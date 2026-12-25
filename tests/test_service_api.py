@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from fastapi.testclient import TestClient
 
 from mosaic.agents.providers import DeterministicModelProvider
@@ -53,6 +55,19 @@ def test_graph_caps_revisions_and_returns_partial_report() -> None:
     assert report.metrics.revisions == 3
     assert not report.claims
     assert all(section.insufficient_evidence for section in report.sections)
+
+
+def test_as_of_report_does_not_use_later_filings() -> None:
+    report = _service().run(
+        ResearchRequest(
+            ticker="AAPL",
+            question="What do revenue, services momentum, margin risks, and sentiment suggest?",
+            as_of=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        )
+    )
+    assert report.data_snapshot_at.year == 2020
+    assert report.status == RunStatus.partial
+    assert not report.claims
 
 
 def test_api_contract_and_run_lookup() -> None:

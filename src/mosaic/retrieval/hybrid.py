@@ -7,6 +7,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from datetime import date, datetime, timezone
 from typing import Protocol
 
 import numpy as np
@@ -74,6 +75,7 @@ class Retriever(Protocol):
         query: str,
         top_k: int = 8,
         kinds: Iterable[EvidenceKind] | None = None,
+        as_of: datetime | None = None,
     ) -> list[RetrievalHit]:
         """Return ranked evidence references for one canonical company."""
 
@@ -140,12 +142,15 @@ class HybridRetriever:
         query: str,
         top_k: int = 8,
         kinds: Iterable[EvidenceKind] | None = None,
+        as_of: datetime | None = None,
     ) -> list[RetrievalHit]:
         allowed = set(kinds) if kinds is not None else None
+        cutoff = known_before(as_of)
         records = [
             record
             for record in self._store.list_for_company(company_cik)
-            if allowed is None or record.kind in allowed
+            if (allowed is None or record.kind in allowed)
+            and (cutoff is None or _published_before(record, cutoff))
         ]
         if not records:
             return []
@@ -190,6 +195,21 @@ class HybridRetriever:
             )
             for rank, index in enumerate(final_order)
         ]
+
+
+def known_before(as_of: datetime | None) -> date | None:
+    """Return the UTC day whose own filings are not yet known; SEC filing dates carry no time."""
+
+    if as_of is None:
+        return None
+    return (as_of.astimezone(timezone.utc) if as_of.tzinfo else as_of).date()
+
+
+def _published_before(record: Evidence, cutoff: date) -> bool:
+    published = (
+        record.published_at.date() if isinstance(record, NewsEvidence) else record.source.filed_at
+    )
+    return published is not None and published < cutoff
 
 
 def evidence_text(record: Evidence) -> str:

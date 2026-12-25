@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
 
 import psycopg
 import pytest
@@ -89,6 +90,14 @@ def test_postgres_evidence_retrieval_runs_and_checkpoints(database: PostgresData
     )
     assert len(hits) == 4
     assert {hit.evidence_id for hit in hits} == {item.evidence_id for item in evidence}
+    for day, kinds in (("2026-01-30", set()), ("2026-01-31", {"text", "fact"})):
+        known = retriever.search(
+            company_cik=company.cik,
+            query="revenue services momentum margin risks sentiment",
+            as_of=datetime.fromisoformat(f"{day}T00:00:00+00:00"),
+        )
+        records = evidence_store.get_many(hit.evidence_id for hit in known)
+        assert {record.kind.value for record in records} == kinds
     alternate_hits = PostgresHybridRetriever(
         database,
         embedder=AlternateHashingProvider(),

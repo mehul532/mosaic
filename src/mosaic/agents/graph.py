@@ -60,6 +60,7 @@ def build_research_graph(
             company_cik=state["company"].cik,
             query=state["request"].question,
             top_k=state["request"].top_k,
+            as_of=state["request"].as_of,
         )
         emit_event("retrieve", "completed", f"{len(hits)} evidence hits")
         return {"retrieval_hits": hits, "evidence_ids": [hit.evidence_id for hit in hits]}
