@@ -5,9 +5,11 @@ from datetime import datetime
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 
 from mosaic.agents.providers import DeterministicModelProvider
 from mosaic.agents.service import ResearchService, StaticCompanyResolver
+from mosaic.api.app import create_app
 from mosaic.config import Settings
 from mosaic.demo import demo_evidence
 from mosaic.domain.models import Company, ResearchRequest, RunStatus
@@ -169,6 +171,9 @@ def test_postgres_evidence_retrieval_runs_and_checkpoints(database: PostgresData
 
     assert report.status == RunStatus.completed
     assert run_store.get_report(report.run_id) == report
+    client = TestClient(create_app(service))
+    assert client.get(f"/v1/research/{report.run_id}").status_code == 200
+    assert client.get("/v1/research/not-a-uuid").status_code == 422
     assert run_store.list_events(report.run_id)[-1].node == "finalize"
     checkpoint = checkpoint_store.saver.get_tuple({"configurable": {"thread_id": report.run_id}})
     assert checkpoint is not None

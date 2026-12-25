@@ -197,6 +197,13 @@ class ResearchRequest(FrozenModel):
     def uppercase_ticker(cls, value: str) -> str:
         return value.upper()
 
+    @field_validator("question")
+    @classmethod
+    def reject_nul(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("question must not contain NUL characters")
+        return value
+
 
 class ResearchTask(FrozenModel):
     task_id: str

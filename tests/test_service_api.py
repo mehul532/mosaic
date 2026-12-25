@@ -98,6 +98,18 @@ def test_api_rejects_unresolved_ticker() -> None:
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize("path", ["/v1/research/not-a-uuid", "/v1/research/not-a-uuid/events"])
+def test_api_rejects_a_malformed_run_id(path: str) -> None:
+    assert TestClient(create_app(_service())).get(path).status_code == 422
+
+
+def test_api_rejects_a_nul_character_that_postgres_cannot_store() -> None:
+    response = TestClient(create_app(_service())).post(
+        "/v1/research", json={"ticker": "AAPL", "question": "What are the risks\x00 today?"}
+    )
+    assert response.status_code == 422
+
+
 def test_api_allows_configured_frontend_origin() -> None:
     client = TestClient(create_app(_service()))
     response = client.options(
