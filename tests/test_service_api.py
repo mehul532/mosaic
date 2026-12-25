@@ -59,6 +59,12 @@ def test_graph_caps_revisions_and_returns_partial_report() -> None:
     assert all(section.insufficient_evidence for section in report.sections)
 
 
+def test_readme_refusal_example_returns_a_partial_report() -> None:
+    report = _service().run(ResearchRequest(ticker="AAPL", question="Who audits the company?"))
+    assert report.status == RunStatus.partial
+    assert all(section.insufficient_evidence for section in report.sections)
+
+
 @pytest.mark.parametrize(
     ("period_start", "expected"),
     [

@@ -13,13 +13,17 @@ synthetic smoke scores from being presented as production results.
 - Section-aware filing HTML normalization, table preservation, and Company
   Facts XBRL normalization retaining unit, period, accession, form, and frame.
 - Decimal calculation registry with evidence-preserving growth and margin
-  formulas.
+  formulas. The research workflow does not call it yet.
 - Credential-free hybrid retrieval baseline exposing lexical, dense, RRF, and
   reranker scores/ranks.
 - Typed claim verification for citation presence, company boundary, structured
-  numeric values, exact quotes, semantic support, and analysis labels.
+  numeric values, exact quotes, word-overlap support for prose, and analysis
+  labels. The claims are the writer's own structured list: no step extracts
+  claims from prose, so the thesis is not checked. The README lists what the
+  checks miss.
 - Real LangGraph `StateGraph` with four parallel specialists, atomic claim fan-
-  out, verdict aggregation, and a hard three-revision cap.
+  out, verdict aggregation, and a revision cap (`MOSAIC_MAX_REVISIONS`, three by
+  default).
 - FastAPI health, create-run, result, and run-event endpoints with explicit
   browser-origin allowlisting.
 - Deterministic eval runner, retrieval/verifier metrics, CI smoke manifest, and
@@ -66,23 +70,27 @@ synthetic smoke scores from being presented as production results.
 
 ## Remaining production work
 
-1. Supply a real descriptive SEC contact identity and run the implemented
-   ten-company batch twice; then add conditional HTTP validators and polling.
+1. Add conditional HTTP validators and polling to SEC ingestion. The
+   ten-company batch has been run and frozen (`evals/snapshots`).
 2. Replace the local artifact adapter with S3-compatible object storage for a
    multi-instance deployment and add retention/backup policy.
-3. Execute the pinned BGE-M3 comparison after the live retrieval-v1 manifest is
-   curated; reranker, NLI/QA, ASR, NER, tone, table-QA, and visual-document
-   adapters remain unbenchmarked.
+3. Improve retrieval: the pinned BGE-M3 comparison has been run and BGE-M3 was
+   not promoted (`evals/benchmarks/embedding-v1-audit.md`). Reranker, NLI/QA,
+   ASR, NER, tone, table-QA, and visual-document adapters remain unbenchmarked.
 4. Add a production writer/critic model adapter, prompt registry, token/cost
    accounting, budget enforcement, JSONL/Langfuse traces, and cache versioning.
 5. Create and human-review the planned 200–300 golden cases after the initial
-   50-case, ten-company retrieval set. Check in an approved baseline diff before
+   50-case, ten-company retrieval set, and measure the claim checker's
+   false-pass rate by claim type. Check in an approved baseline diff before
    enabling merge blocks.
 6. Add worker leases, convert synchronous API execution to a durable queue, stream real graph
    events to the UI, and deploy the Python service.
-7. Add licensed earnings-call/news providers, object storage, the MCP server,
+7. Return the cited passage, accession, and URL with each claim; a report now
+   carries evidence ids only. Resume interrupted runs from their checkpoints; a
+   repeated run id now starts the graph again.
+8. Add licensed earnings-call/news providers, object storage, the MCP server,
    prediction-scoring worker, and filing-triggered calibration reports.
-8. Run security/load tests, backup/restore drills, and deployment smoke tests.
+9. Run security/load tests, backup/restore drills, and deployment smoke tests.
 
 ## Claims that are safe to make now
 
