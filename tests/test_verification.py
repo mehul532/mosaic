@@ -114,8 +114,10 @@ def _services_passage() -> TextEvidence:
         ({"period_end": date(2024, 12, 28)}, VerificationVerdict.insufficient_evidence),
         ({"evidence_ids": ()}, VerificationVerdict.insufficient_evidence),
         ({"numeric_value": Decimal("-124300000000")}, VerificationVerdict.contradicted),
+        ({"unit": None}, VerificationVerdict.insufficient_evidence),
+        ({"period_end": None}, VerificationVerdict.insufficient_evidence),
     ],
-    ids=["unit", "period", "citation", "sign"],
+    ids=["unit", "period", "citation", "sign", "no-unit", "no-period"],
 )
 def test_numeric_verification_rejects_a_mismatch(
     overrides: dict[str, Any], verdict: VerificationVerdict

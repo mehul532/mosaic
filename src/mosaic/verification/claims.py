@@ -166,12 +166,9 @@ class ClaimVerifier:
             record
             for record in evidence
             if isinstance(record, (FactEvidence, CalculationEvidence))
-            and (claim.unit is None or _units_match(claim.unit, record.unit))
-            and (
-                claim.period_end is None
-                or isinstance(record, CalculationEvidence)
-                or record.period_end == claim.period_end
-            )
+            and claim.unit is not None
+            and _units_match(claim.unit, record.unit)
+            and (isinstance(record, CalculationEvidence) or record.period_end == claim.period_end)
         ]
         if not candidates:
             return self._result(
