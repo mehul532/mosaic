@@ -83,7 +83,7 @@ def build_research_graph(
         prior = [
             verdict
             for verdict in state.get("claim_verdicts", ())
-            if verdict.revision == current_revision - 1
+            if verdict.revision < current_revision
         ]
         memo = provider.write(
             request=state["request"],
