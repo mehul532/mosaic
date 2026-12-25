@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from mosaic.agents.providers import DeterministicModelProvider
 from mosaic.agents.service import ResearchService, StaticCompanyResolver
@@ -107,3 +109,9 @@ def test_api_allows_configured_frontend_origin() -> None:
     )
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_unimplemented_model_provider_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MOSAIC_LLM_PROVIDER", "openai")
+    with pytest.raises(ValidationError, match="llm_provider"):
+        Settings(environment="test")

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     sec_user_agent: str = ""
     sec_requests_per_second: float = Field(default=8.0, gt=0, le=10)
     sec_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
-    llm_provider: Literal["deterministic", "openai"] = "deterministic"
+    llm_provider: Literal["deterministic"] = "deterministic"
     storage_backend: Literal["memory", "postgres"] = "memory"
     database_url: str = "postgresql+psycopg://mosaic:mosaic@localhost:5432/mosaic"
     embedding_dimensions: int = Field(default=1024, ge=32, le=4096)
