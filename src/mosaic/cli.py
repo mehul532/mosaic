@@ -11,7 +11,7 @@ from typing import Any
 from mosaic.agents.providers import DeterministicModelProvider
 from mosaic.agents.service import ResearchService, StaticCompanyResolver
 from mosaic.config import Settings, get_settings
-from mosaic.demo import demo_evidence
+from mosaic.demo import DEMO_PARSER_VERSION, demo_evidence
 from mosaic.domain.models import ResearchRequest
 from mosaic.evals.ablation import (
     run_retrieval_ablation,
@@ -285,6 +285,7 @@ def _seed_demo(database_url: str | None) -> None:
     database.open()
     try:
         store = PostgresEvidenceStore(database)
+        _require_unmixed(not store.parser_versions() - {DEMO_PARSER_VERSION})
         company = Company(cik="320193", ticker="AAPL", name="Apple Inc.")
         store.register_company(company)
         changed = store.upsert(demo_evidence())
@@ -325,6 +326,7 @@ async def _ingest_sec(
     database.open()
     try:
         store = PostgresEvidenceStore(database)
+        _require_unmixed(DEMO_PARSER_VERSION not in store.parser_versions())
         async with SECClient(
             user_agent=settings.sec_user_agent,
             requests_per_second=settings.sec_requests_per_second,
@@ -367,6 +369,7 @@ async def _ingest_sec_batch(
     database.open()
     try:
         store = PostgresEvidenceStore(database)
+        _require_unmixed(DEMO_PARSER_VERSION not in store.parser_versions())
         async with SECClient(
             user_agent=settings.sec_user_agent,
             requests_per_second=settings.sec_requests_per_second,
@@ -631,6 +634,14 @@ def _require_sec_identity(settings: Settings) -> None:
         raise SystemExit(
             "Set MOSAIC_SEC_USER_AGENT to an application name and real contact email "
             "before contacting SEC EDGAR."
+        )
+
+
+def _require_unmixed(unmixed: bool) -> None:
+    if not unmixed:
+        raise SystemExit(
+            "The seed-demo records are synthetic but filed under Apple's real CIK. "
+            "Keep them and SEC evidence in separate databases."
         )
 
 

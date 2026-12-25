@@ -9,6 +9,8 @@ from decimal import Decimal
 from mosaic.domain.identifiers import stable_id
 from mosaic.domain.models import FactEvidence, NewsEvidence, SourceRef, TextEvidence
 
+DEMO_PARSER_VERSION = "demo-v1"
+
 
 def demo_evidence() -> list[TextEvidence | FactEvidence | NewsEvidence]:
     retrieved_at = datetime(2026, 1, 31, tzinfo=timezone.utc)
@@ -107,5 +109,5 @@ def _source(
         accession=accession,
         form=form,
         filed_at=filed_at,
-        parser_version="demo-v1",
+        parser_version=DEMO_PARSER_VERSION,
     )

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import datetime
+from unittest.mock import AsyncMock
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from mosaic import cli
 from mosaic.agents.providers import DeterministicModelProvider
 from mosaic.agents.service import ResearchService, StaticCompanyResolver
 from mosaic.api.app import create_app
@@ -16,6 +19,7 @@ from mosaic.domain.models import Company, ResearchRequest, RunStatus
 from mosaic.evals.benchmark import run_paired_benchmark
 from mosaic.evals.contracts import CitationReference, RetrievalEvalCase
 from mosaic.evals.manifest import build_corpus_snapshot, validate_retrieval_manifest
+from mosaic.ingestion.sec import SECIngestionService
 from mosaic.retrieval.embedding_build import build_evidence_embeddings
 from mosaic.retrieval.embeddings import HashingEmbeddingProvider
 from mosaic.retrieval.postgres import PostgresHybridRetriever
@@ -223,3 +227,23 @@ def test_manifest_validation_detects_source_metadata_and_snapshot_drift(
     )
     assert not drifted.valid
     assert "database corpus has drifted" in drifted.issues[0]
+
+
+def test_synthetic_demo_and_sec_evidence_cannot_share_a_database(
+    database: PostgresDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(environment="test", sec_user_agent="Mosaic Test research@example.com")
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    ingest = AsyncMock()
+    monkeypatch.setattr(SECIngestionService, "ingest", ingest)
+    options = {"forms": ("10-K",), "limit_per_form": 1, "fact_years": 1}
+
+    cli._seed_demo(database.dsn)
+    with pytest.raises(SystemExit, match="synthetic"):
+        asyncio.run(cli._ingest_sec("AAPL", **options, database_url=database.dsn))
+    ingest.assert_not_awaited()
+
+    with database.pool.connection() as connection:
+        connection.execute("UPDATE source_artifacts SET parser_version = 'filing-html-v1'")
+    with pytest.raises(SystemExit, match="synthetic"):
+        cli._seed_demo(database.dsn)
