@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from mosaic.agents.service import ResearchService, StaticCompanyResolver
 from mosaic.api.app import create_app
 from mosaic.config import Settings
 from mosaic.demo import demo_evidence
-from mosaic.domain.models import ResearchRequest, RunStatus
+from mosaic.domain.models import FactEvidence, ResearchRequest, RunStatus, SpecialistLens
 from mosaic.storage.memory import InMemoryEvidenceStore, InMemoryRunStore
 
 
@@ -57,6 +57,26 @@ def test_graph_caps_revisions_and_returns_partial_report() -> None:
     assert report.metrics.revisions == 3
     assert not report.claims
     assert all(section.insufficient_evidence for section in report.sections)
+
+
+@pytest.mark.parametrize(
+    ("period_start", "expected"),
+    [
+        (date(2025, 9, 28), "for the period from 2025-09-28 through 2026-03-28."),
+        (None, "as of 2026-03-28."),
+    ],
+    ids=["six-months", "balance-sheet"],
+)
+def test_reported_figure_states_the_whole_period(period_start: date | None, expected: str) -> None:
+    fact = next(record for record in demo_evidence() if isinstance(record, FactEvidence))
+    period = {"period_start": period_start, "period_end": date(2026, 3, 28)}
+    draft = DeterministicModelProvider().draft(
+        run_id="run",
+        lens=SpecialistLens.fundamentals,
+        request=ResearchRequest(ticker="AAPL", question="What were net sales?"),
+        evidence=[fact.model_copy(update=period)],
+    )
+    assert draft.claims[0].text.endswith(expected)
 
 
 def test_as_of_report_does_not_use_later_filings() -> None:

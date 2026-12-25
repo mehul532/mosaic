@@ -163,10 +163,12 @@ def _select_for_lens(lens: SpecialistLens, evidence: Sequence[Evidence]) -> Evid
 def _claim_from_evidence(run_id: str, lens: SpecialistLens, evidence: Evidence) -> ClaimDraft:
     if isinstance(evidence, FactEvidence):
         label = evidence.label or evidence.concept
-        text = (
-            f"{label} was {evidence.value} {evidence.unit} for the period ending "
-            f"{evidence.period_end.isoformat()}."
+        period = (
+            f"for the period from {evidence.period_start} through {evidence.period_end}"
+            if evidence.period_start
+            else f"as of {evidence.period_end}"
         )
+        text = f"{label} was {evidence.value} {evidence.unit} {period}."
         return ClaimDraft(
             claim_id=stable_id("clm", run_id, lens, text),
             text=text,
