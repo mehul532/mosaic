@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timezone
 from decimal import Decimal
 from threading import Lock
@@ -15,13 +15,16 @@ from mosaic.agents.providers import DeterministicModelProvider, ModelProvider
 from mosaic.agents.state import MosaicState
 from mosaic.config import Settings, get_settings
 from mosaic.domain.models import (
+    ClaimDraft,
     Company,
+    MemoSection,
     ResearchReport,
     ResearchRequest,
     RunEvent,
     RunMetrics,
     RunStatus,
     RunVersion,
+    VerificationVerdict,
     VerifiedClaim,
 )
 from mosaic.retrieval.hybrid import HybridRetriever, Retriever
@@ -176,10 +179,20 @@ class ResearchService:
             for claim in memo.claims
             if claim.claim_id in verdicts
         )
+        rejected = {
+            item.claim.claim_id
+            for item in verified
+            if item.verification.verdict
+            in {VerificationVerdict.contradicted, VerificationVerdict.insufficient_evidence}
+        }
         status = (
             RunStatus.completed if state.get("final_outcome") == "completed" else RunStatus.partial
         )
         warnings = memo.warnings
+        if rejected:
+            warnings += (
+                f"{len(rejected)} claim(s) failed their evidence check and were cut from the memo.",
+            )
         if status == RunStatus.partial:
             warnings += (
                 "The groundedness gate did not pass; unsupported sections are explicitly marked.",
@@ -193,7 +206,9 @@ class ResearchService:
             lean=memo.lean,
             confidence=memo.confidence,
             thesis=memo.thesis,
-            sections=memo.sections,
+            sections=tuple(
+                _without_rejected(section, memo.claims, rejected) for section in memo.sections
+            ),
             claims=verified,
             warnings=warnings,
             metrics=RunMetrics(
@@ -214,6 +229,28 @@ class ResearchService:
                 model_routes=self.provider.name,
             ),
         )
+
+
+def _without_rejected(
+    section: MemoSection, claims: Sequence[ClaimDraft], rejected: set[str]
+) -> MemoSection:
+    """Restate a section from its accepted claims when the verifier rejected any of them."""
+
+    if rejected.isdisjoint(section.claim_ids):
+        return section
+    kept = [
+        claim
+        for claim in claims
+        if claim.claim_id in section.claim_ids and claim.claim_id not in rejected
+    ]
+    return section.model_copy(
+        update={
+            "body": " ".join(claim.text for claim in kept)
+            or "A claim was removed because its evidence check failed.",
+            "claim_ids": tuple(claim.claim_id for claim in kept),
+            "insufficient_evidence": not kept,
+        }
+    )
 
 
 def build_default_service(settings: Settings | None = None) -> ResearchService:

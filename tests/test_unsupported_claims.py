@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from mosaic.agents.models import AgentDraft
+from mosaic.agents.models import AgentDraft, MemoDraft
 from mosaic.agents.providers import DeterministicModelProvider
 from mosaic.agents.service import ResearchService, StaticCompanyResolver
 from mosaic.config import Settings
@@ -10,10 +10,16 @@ from mosaic.demo import demo_evidence
 from mosaic.domain.models import (
     ClaimDraft,
     ClaimType,
+    ClaimVerification,
     Evidence,
+    MemoSection,
+    ResearchLean,
     ResearchReport,
     ResearchRequest,
+    RunStatus,
     SpecialistLens,
+    TextEvidence,
+    VerificationVerdict,
 )
 from mosaic.storage.memory import InMemoryEvidenceStore, InMemoryRunStore
 
@@ -74,3 +80,57 @@ def test_rejected_claim_does_not_come_back_in_a_later_revision() -> None:
         "revision 3; 0 claims",
         "revision 4; 0 claims",
     ]
+
+
+class OverstatingWriter(DeterministicModelProvider):
+    """Write one section that states nine supported claims and one unsupported claim."""
+
+    def write(
+        self,
+        *,
+        request: ResearchRequest,
+        drafts: Sequence[AgentDraft],
+        prior_verdicts: Sequence[ClaimVerification],
+        revision: int,
+    ) -> MemoDraft:
+        source = next(record for record in demo_evidence() if isinstance(record, TextEvidence))
+        claims = (
+            *(_claim(f"clm_supported_{index}", source.text, source) for index in range(9)),
+            _claim("clm_unsupported", UNSUPPORTED, source),
+        )
+        return MemoDraft(
+            lean=ResearchLean.bear,
+            confidence=0.9,
+            thesis="Services revenue is growing.",
+            sections=(
+                MemoSection(
+                    title="Bear case",
+                    body=f"{source.text} {UNSUPPORTED}",
+                    claim_ids=tuple(claim.claim_id for claim in claims),
+                ),
+            ),
+            claims=claims,
+        )
+
+
+def test_passing_gate_still_removes_a_rejected_claim_from_the_memo() -> None:
+    report, _ = _run(OverstatingWriter())
+
+    assert report.status == RunStatus.completed
+    assert report.metrics.groundedness == 0.9
+    assert UNSUPPORTED not in report.sections[0].body
+    assert "clm_unsupported" not in report.sections[0].claim_ids
+    assert not report.sections[0].insufficient_evidence
+    assert any("failed" in warning for warning in report.warnings)
+    audited = {item.claim.claim_id: item.verification.verdict for item in report.claims}
+    assert audited["clm_unsupported"] == VerificationVerdict.insufficient_evidence
+
+
+def test_section_left_without_support_is_marked_insufficient() -> None:
+    report, _ = _run(UnsupportedDraftProvider(), max_revisions=0)
+
+    section = next(item for item in report.sections if item.title == "Bear case and red flags")
+    assert report.status == RunStatus.partial
+    assert UNSUPPORTED not in section.body
+    assert section.claim_ids == ()
+    assert section.insufficient_evidence
