@@ -14,6 +14,7 @@ from mosaic.evals.metrics import (
 
 def test_retrieval_metrics() -> None:
     assert recall_at_k(["a", "b"], ["b", "c"], 2) == 0.5
+    assert recall_at_k(["a", "b"], ["b"], 2) == 1
     assert context_precision_at_k(["a", "b"], ["b", "c"], 2) == 0.5
     assert all_required_at_k(["a", "b"], ["a", "b"], 2) == 1
     assert all_required_at_k(["a", "b"], ["b", "c"], 2) == 0
