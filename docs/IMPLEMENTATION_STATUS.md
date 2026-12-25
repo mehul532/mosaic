@@ -56,6 +56,8 @@ synthetic smoke scores from being presented as production results.
 
 ## Deliberately synthetic or local-only
 
+- `evals/golden/claims_v1.json` is a synthetic claim set, written alongside the
+  rules it tests.
 - `demo_evidence()` and `evals/golden/smoke.jsonl` are synthetic fixtures. Their
   1.0 Recall@5/MRR result validates plumbing only and is not a quality claim.
 - `DeterministicModelProvider`, `HashingEmbedder`, `LexicalCrossEncoder`, and
@@ -81,8 +83,8 @@ synthetic smoke scores from being presented as production results.
    accounting, budget enforcement, JSONL/Langfuse traces, and cache versioning.
 5. Create and human-review the planned 200–300 golden cases after the initial
    50-case, ten-company retrieval set, and measure the claim checker's
-   false-pass rate by claim type. Check in an approved baseline diff before
-   enabling merge blocks.
+   false-pass rate on claims from real filings; `claims_v1.json` is synthetic.
+   Check in an approved baseline diff before enabling merge blocks.
 6. Add worker leases, convert synchronous API execution to a durable queue, stream real graph
    events to the UI, and deploy the Python service.
 7. Return the cited passage, accession, and URL with each claim; a report now

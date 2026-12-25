@@ -39,6 +39,7 @@ jobs:
       - run: mypy src/mosaic
       - run: pytest --cov=mosaic --cov-report=term-missing
       - run: mosaic eval evals/golden/smoke.jsonl --output artifacts/eval-smoke.json
+      - run: mosaic eval-claims evals/golden/claims_v1.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

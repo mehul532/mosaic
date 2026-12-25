@@ -35,6 +35,7 @@ demo:
 
 eval:
 	.venv/bin/mosaic eval evals/golden/smoke.jsonl
+	.venv/bin/mosaic eval-claims evals/golden/claims_v1.json
 
 db-setup:
 	.venv/bin/mosaic db-setup

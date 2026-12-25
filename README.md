@@ -15,17 +15,29 @@ There is no language model in the repository yet. The only writer, the
 `deterministic` provider, copies sentences and XBRL facts from the retrieved
 evidence, so a memo is a checked extract, not an analysis.
 
-What the checks cover today:
+What the checks do:
 
-- **Caught:** a missing citation, another company's evidence, a wrong value, unit
-  or period end, a number the evidence does not contain, an invented quote, and
-  "not", "declined", "decreased" or "fell" where the source says the opposite.
-- **Not caught:** a true number attached to the wrong metric, company or
-  direction, a six-month total called a quarter, an opposite verb outside that
-  short list ("dropped" for "increased"), swapped cause and effect, "could" turned
-  into "did", or a real quote inside a false sentence. Prose is compared by word
-  overlap, claims labelled as opinion pass unchecked, and nothing outside the
-  claim list, such as the thesis, is checked at all.
+- **Numbers:** the sentence has to name the metric, value, unit and period of one
+  XBRL fact, and say nothing else. A true figure under the wrong metric, company or
+  period is rejected, and so is "fell to $4.8 billion" when the fact gives no direction.
+- **Prose:** the claim has to be a sentence of the source, or its beginning up to a
+  comma, in the same words. It is rejected if what it leaves out holds a "not",
+  "could", "if" or similar.
+- **Quotes:** the quote has to be in the source, and the words around it may only
+  say who said it.
+- **Everything else:** the thesis and the sections are rebuilt from claims that
+  passed. Opinions are printed as "Analysis, not checked".
+
+On 68 labelled claims about an invented company
+([`claims_v1.json`](evals/golden/claims_v1.json)) the checker approves none of the
+44 false ones and rejects 5 of the 24 true ones, four of them paraphrases. The
+earlier word-overlap checker approved 36 of the 44. The set was written alongside the
+rules, so it guards against regressions; it does not estimate the error rate on real
+filings.
+
+Known gaps: a figure stated without its period passes, an extract can lose the
+meaning that the sentences around it gave it, and the writer still chooses the section
+titles, the lean and the confidence.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the decisions and
 [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the executable
@@ -139,7 +151,7 @@ On the July 2026 basket the hashing baseline reaches Recall@5 of 0.43 and BGE-M3
 questions ([audit](evals/benchmarks/embedding-v1-audit.md)). The scores can be
 recomputed from the committed per-case results but not by ingesting again: each
 new filing changes the snapshot, and the raw filings are not in the repository.
-They measure retrieval only; the claim checks have unit tests but no benchmark.
+They measure retrieval only; `mosaic eval-claims` measures the claim checks.
 
 ## API
 

@@ -24,6 +24,7 @@ from mosaic.evals.benchmark import (
     write_benchmark_json,
     write_benchmark_markdown,
 )
+from mosaic.evals.claims import load_claim_manifest, run_claim_eval
 from mosaic.evals.manifest import (
     build_corpus_snapshot,
     load_snapshot,
@@ -57,6 +58,13 @@ def _parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--min-recall", type=float, default=0.8)
     evaluate.add_argument("--min-mrr", type=float, default=0.8)
     evaluate.add_argument("--output", type=Path)
+
+    evaluate_claims = subcommands.add_parser(
+        "eval-claims", help="measure how often the claim checker is wrong"
+    )
+    evaluate_claims.add_argument("manifest", type=Path)
+    evaluate_claims.add_argument("--max-false-approvals", type=int, default=0)
+    evaluate_claims.add_argument("--output", type=Path)
 
     database = subcommands.add_parser(
         "db-setup", help="apply PostgreSQL and LangGraph checkpoint schemas"
@@ -167,6 +175,14 @@ def main() -> None:
             write_report(eval_report, args.output)
         print(json.dumps(eval_report.model_dump(mode="json"), indent=2))
         if eval_report.recall_at_k < args.min_recall or eval_report.mrr < args.min_mrr:
+            raise SystemExit(1)
+        return
+    if args.command == "eval-claims":
+        claim_report = run_claim_eval(load_claim_manifest(args.manifest))
+        if args.output:
+            write_report(claim_report, args.output)
+        print(json.dumps(claim_report.model_dump(mode="json"), indent=2))
+        if claim_report.overall.false_claims_approved > args.max_false_approvals:
             raise SystemExit(1)
         return
     if args.command == "db-setup":

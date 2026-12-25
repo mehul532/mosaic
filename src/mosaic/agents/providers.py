@@ -6,7 +6,13 @@ import re
 from collections.abc import Sequence
 from typing import Protocol
 
-from mosaic.agents.models import AgentDraft, MemoDraft
+from mosaic.agents.models import (
+    CLAIM_REMOVED,
+    NO_EVIDENCE,
+    AgentDraft,
+    MemoDraft,
+    evidence_summary,
+)
 from mosaic.domain.identifiers import stable_id
 from mosaic.domain.models import (
     AudioEvidence,
@@ -24,6 +30,9 @@ from mosaic.domain.models import (
     TextEvidence,
     VerificationVerdict,
 )
+from mosaic.verification.wording import CLAUSE_BREAK, SENTENCE_BREAK
+
+MAX_SENTENCE_CHARS = 600
 
 
 class ModelProvider(Protocol):
@@ -102,10 +111,7 @@ class DeterministicModelProvider:
             claims.extend(lens_claims)
             original = next((draft for draft in drafts if draft.lens == lens), None)
             was_removed = bool(original and original.claims and not lens_claims)
-            if lens_claims:
-                body = " ".join(claim.text for claim in lens_claims)
-            else:
-                body = "Insufficient evidence for a grounded conclusion in this lens."
+            body = " ".join(claim.text for claim in lens_claims) if lens_claims else NO_EVIDENCE
             sections.append(
                 MemoSection(
                     title=_lens_title(lens),
@@ -115,16 +121,10 @@ class DeterministicModelProvider:
                 )
             )
             if was_removed:
-                sections[-1] = sections[-1].model_copy(
-                    update={"body": "A prior claim was removed because its evidence check failed."}
-                )
+                sections[-1] = sections[-1].model_copy(update={"body": CLAIM_REMOVED})
 
         supported_lenses = sum(bool(claims_by_lens.get(lens)) for lens in SpecialistLens)
         confidence = supported_lenses / len(SpecialistLens)
-        thesis = (
-            f"The available public evidence supports {supported_lenses} of four analytical lenses "
-            f"for the question: {request.question}"
-        )
         warnings: tuple[str, ...] = ()
         if supported_lenses < len(SpecialistLens):
             warnings = ("One or more analytical lenses have insufficient evidence.",)
@@ -133,7 +133,7 @@ class DeterministicModelProvider:
         return MemoDraft(
             lean=ResearchLean.neutral,
             confidence=confidence,
-            thesis=thesis,
+            thesis=evidence_summary(sections, request.question),
             sections=tuple(sections),
             claims=tuple(claims),
             warnings=warnings,
@@ -213,9 +213,13 @@ def _claim_from_evidence(run_id: str, lens: SpecialistLens, evidence: Evidence) 
 
 
 def _first_sentence(text: str) -> str:
-    normalized = re.sub(r"\s+", " ", text).strip()
-    match = re.match(r"(.{1,320}?[.!?])(?:\s|$)", normalized)
-    return match.group(1) if match else normalized[:320]
+    """The first sentence, whole if it can be: what is cut off may hold an "unless"."""
+
+    sentence = SENTENCE_BREAK.split(re.sub(r"\s+", " ", text).strip(), maxsplit=1)[0]
+    if len(sentence) <= MAX_SENTENCE_CHARS:
+        return sentence
+    breaks = [match.start() for match in CLAUSE_BREAK.finditer(sentence, 1, MAX_SENTENCE_CHARS)]
+    return sentence[: breaks[-1]] if breaks else sentence[:MAX_SENTENCE_CHARS]
 
 
 def _lens_title(lens: SpecialistLens) -> str:

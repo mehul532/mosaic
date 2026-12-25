@@ -11,6 +11,7 @@ from threading import Lock
 from typing import Any, Protocol, cast
 
 from mosaic.agents.graph import build_research_graph
+from mosaic.agents.models import CLAIM_REMOVED, NO_EVIDENCE, evidence_summary
 from mosaic.agents.providers import DeterministicModelProvider, ModelProvider
 from mosaic.agents.state import MosaicState
 from mosaic.config import Settings, get_settings
@@ -179,20 +180,30 @@ class ResearchService:
             for claim in memo.claims
             if claim.claim_id in verdicts
         )
-        rejected = {
-            item.claim.claim_id
+        accepted = {
+            item.claim.claim_id: item.verification.verdict
             for item in verified
             if item.verification.verdict
-            in {VerificationVerdict.contradicted, VerificationVerdict.insufficient_evidence}
+            in {VerificationVerdict.supported, VerificationVerdict.not_applicable}
         }
+        rejected = len(verified) - len(accepted)
+        sections = tuple(_restated(section, memo.claims, accepted) for section in memo.sections)
+        summary = evidence_summary(sections, state["request"].question)
+        thesis_is_checked = any(
+            claim.text == memo.thesis
+            and accepted.get(claim.claim_id) == VerificationVerdict.supported
+            for claim in memo.claims
+        )
         status = (
             RunStatus.completed if state.get("final_outcome") == "completed" else RunStatus.partial
         )
         warnings = memo.warnings
         if rejected:
             warnings += (
-                f"{len(rejected)} claim(s) failed their evidence check and were cut from the memo.",
+                f"{rejected} claim(s) failed their evidence check and were cut from the memo.",
             )
+        if memo.thesis != summary and not thesis_is_checked:
+            warnings += ("The writer's thesis was replaced: it is not one of the checked claims.",)
         if status == RunStatus.partial:
             warnings += (
                 "The groundedness gate did not pass; unsupported sections are explicitly marked.",
@@ -205,10 +216,8 @@ class ResearchService:
             data_snapshot_at=datetime.fromisoformat(state["data_snapshot_at"]),
             lean=memo.lean,
             confidence=memo.confidence,
-            thesis=memo.thesis,
-            sections=tuple(
-                _without_rejected(section, memo.claims, rejected) for section in memo.sections
-            ),
+            thesis=memo.thesis if thesis_is_checked else summary,
+            sections=sections,
             claims=verified,
             warnings=warnings,
             metrics=RunMetrics(
@@ -231,22 +240,30 @@ class ResearchService:
         )
 
 
-def _without_rejected(
-    section: MemoSection, claims: Sequence[ClaimDraft], rejected: set[str]
+def _restated(
+    section: MemoSection,
+    claims: Sequence[ClaimDraft],
+    accepted: Mapping[str, VerificationVerdict],
 ) -> MemoSection:
-    """Restate a section from its accepted claims when the verifier rejected any of them."""
+    """Build a section from its accepted claims only, whatever else the writer put in it."""
 
-    if rejected.isdisjoint(section.claim_ids):
-        return section
     kept = [
         claim
         for claim in claims
-        if claim.claim_id in section.claim_ids and claim.claim_id not in rejected
+        if claim.claim_id in section.claim_ids and claim.claim_id in accepted
     ]
+    sentences = [
+        claim.text
+        if accepted[claim.claim_id] == VerificationVerdict.supported
+        else f"Analysis, not checked: {claim.text}"
+        for claim in kept
+    ]
+    if not sentences:
+        was_removed = bool(section.claim_ids) or section.body == CLAIM_REMOVED
+        sentences = [CLAIM_REMOVED if was_removed else NO_EVIDENCE]
     return section.model_copy(
         update={
-            "body": " ".join(claim.text for claim in kept)
-            or "A claim was removed because its evidence check failed.",
+            "body": " ".join(sentences),
             "claim_ids": tuple(claim.claim_id for claim in kept),
             "insufficient_evidence": not kept,
         }

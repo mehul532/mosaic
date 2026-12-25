@@ -120,6 +120,7 @@ def build_research_graph(
             state["current_claim"],
             company_cik=state["company"].cik,
             revision=state.get("revision_count", 0),
+            company_names=(state["company"].name, state["company"].ticker),
         )
         emit_event("verify_claim", verdict.verdict.value, verdict.claim_id)
         return {"claim_verdicts": [verdict]}

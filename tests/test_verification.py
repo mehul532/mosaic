@@ -88,7 +88,7 @@ def test_missing_citation_is_insufficient() -> None:
 def _verify(text: str, claim_type: ClaimType, **fields: Any) -> ClaimVerification:
     claim = ClaimDraft(claim_id="clm_case", text=text, claim_type=claim_type, **fields)
     return ClaimVerifier(InMemoryEvidenceStore(demo_evidence())).verify(
-        claim, company_cik="0000320193", revision=0
+        claim, company_cik="0000320193", revision=0, company_names=("Apple Inc.", "AAPL")
     )
 
 
@@ -224,6 +224,34 @@ def test_prose_claim_cannot_add_a_number_its_evidence_lacks() -> None:
     )
     assert result.verdict == VerificationVerdict.insufficient_evidence
     assert "45" in result.rationale
+
+
+def test_opinion_cannot_state_a_number_its_evidence_lacks() -> None:
+    result = _verify(
+        "Apple looks cheap with $999 billion of net sales.",
+        ClaimType.opinion,
+        evidence_ids=(_services_passage().evidence_id,),
+        analysis_label=True,
+    )
+    assert result.verdict == VerificationVerdict.insufficient_evidence
+    assert "999" in result.rationale
+
+
+def test_an_extract_may_stop_at_a_comma_but_not_before_a_condition() -> None:
+    passage = _services_passage().model_copy(
+        update={"text": "Margins will widen, unless component costs rise, which is possible."}
+    )
+    verifier = ClaimVerifier(InMemoryEvidenceStore([passage]))
+    claim = ClaimDraft(
+        claim_id="clm_cut",
+        text="Margins will widen.",
+        claim_type=ClaimType.factual,
+        evidence_ids=(passage.evidence_id,),
+    )
+    result = verifier.verify(claim, company_cik="0000320193", revision=0)
+
+    assert result.verdict == VerificationVerdict.insufficient_evidence
+    assert "unless" in result.rationale
 
 
 def test_negation_in_another_sentence_does_not_reject_a_verbatim_claim() -> None:
