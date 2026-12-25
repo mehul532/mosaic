@@ -179,9 +179,14 @@ def test_unlabelled_opinion_is_not_passed_as_analysis() -> None:
             "subscriptions.",
             VerificationVerdict.contradicted,
         ),
+        (
+            "Services revenue declined year over year, supported by continued growth in paid "
+            "subscriptions.",
+            VerificationVerdict.contradicted,
+        ),
         ("Services revenue comes from advertising.", VerificationVerdict.insufficient_evidence),
     ],
-    ids=["negated", "low-overlap"],
+    ids=["decreased", "declined", "low-overlap"],
 )
 def test_prose_claim_is_rejected_when_the_passage_does_not_carry_it(
     text: str, verdict: VerificationVerdict
@@ -219,3 +224,20 @@ def test_prose_claim_cannot_add_a_number_its_evidence_lacks() -> None:
     )
     assert result.verdict == VerificationVerdict.insufficient_evidence
     assert "45" in result.rationale
+
+
+def test_negation_in_another_sentence_does_not_reject_a_verbatim_claim() -> None:
+    passage = _services_passage()
+    longer = passage.model_copy(
+        update={"text": f"{passage.text} The company does not expect this to change."}
+    )
+    claim = ClaimDraft(
+        claim_id="clm_verbatim",
+        text=passage.text,
+        claim_type=ClaimType.factual,
+        evidence_ids=(passage.evidence_id,),
+    )
+    verdict = ClaimVerifier(InMemoryEvidenceStore([longer])).verify(
+        claim, company_cik="0000320193", revision=0
+    )
+    assert verdict.verdict == VerificationVerdict.supported

@@ -37,7 +37,13 @@ SCALE_EXPONENTS = {
     **dict.fromkeys(("thousand", "k"), 3),
 }
 MAX_ROUNDING = Decimal("0.05")
-NEGATIONS = {"no", "not", "never", "neither", "without", "decline", "decreased", "fell"}
+SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+NEGATIONS = {
+    *("no", "not", "never", "neither", "without"),
+    *("decline", "declined", "declines", "declining"),
+    *("decrease", "decreased", "decreases", "decreasing"),
+    *("fall", "fallen", "falling", "falls", "fell"),
+}
 
 
 @dataclass(frozen=True)
@@ -63,8 +69,10 @@ class LexicalEntailmentVerifier:
         claim_set = set(claim_tokens)
         evidence_set = set(evidence_tokens)
         coverage = len(claim_set & evidence_set) / len(claim_set)
+        sentences = [set(tokenize(sentence)) for sentence in SENTENCE_BREAK.split(evidence)]
+        closest = max(sentences, key=lambda sentence: len(claim_set & sentence))
         claim_negated = bool(claim_set & NEGATIONS)
-        evidence_negated = bool(evidence_set & NEGATIONS)
+        evidence_negated = bool(closest & NEGATIONS)
         if claim_negated != evidence_negated and coverage >= 0.55:
             return EntailmentResult(
                 "contradiction",
