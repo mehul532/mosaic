@@ -25,6 +25,18 @@ from mosaic.retrieval.hybrid import evidence_text, tokenize
 from mosaic.storage.protocols import EvidenceStore
 
 QUOTED_TEXT = re.compile(r"[\"“]([^\"”]{3,})[\"”]")
+STATED_NUMBER = re.compile(
+    r"(?<![\w.,])(?P<minus>[-\u2212]\s?)?[$\u20ac\u00a3]?(?P<digits>\d[\d,]*(?:\.\d+)?)"
+    r"(?:\s?(?P<scale>trillion|billion|million|thousand|tn|bn|mn|[tbmk]))?\b",
+    re.IGNORECASE,
+)
+SCALE_EXPONENTS = {
+    **dict.fromkeys(("trillion", "tn", "t"), 12),
+    **dict.fromkeys(("billion", "bn", "b"), 9),
+    **dict.fromkeys(("million", "mn", "m"), 6),
+    **dict.fromkeys(("thousand", "k"), 3),
+}
+MAX_ROUNDING = Decimal("0.05")
 NEGATIONS = {"no", "not", "never", "neither", "without", "decline", "decreased", "fell"}
 
 
@@ -185,6 +197,16 @@ class ClaimVerifier:
         scale = max(abs(closest.value), Decimal(1))
         relative_error = difference / scale
         if relative_error <= self._numeric_relative_tolerance:
+            if not _states_value(claim.text, numeric_value):
+                return self._result(
+                    claim,
+                    revision,
+                    VerificationVerdict.insufficient_evidence,
+                    "structured_numeric",
+                    0,
+                    (closest.evidence_id,),
+                    f"the sentence does not state the checked value {numeric_value}",
+                )
             return self._result(
                 claim,
                 revision,
@@ -243,7 +265,19 @@ class ClaimVerifier:
     def _verify_semantic(
         self, claim: ClaimDraft, evidence: Sequence[Evidence], revision: int
     ) -> ClaimVerification:
-        results = [self._semantic.verify(claim.text, evidence_text(record)) for record in evidence]
+        passages = [evidence_text(record) for record in evidence]
+        unseen = _numbers(claim.text) - _numbers(" ".join(passages))
+        if unseen:
+            return self._result(
+                claim,
+                revision,
+                VerificationVerdict.insufficient_evidence,
+                "semantic_entailment",
+                0,
+                tuple(record.evidence_id for record in evidence),
+                f"claim states numbers absent from its evidence: {', '.join(sorted(unseen))}",
+            )
+        results = [self._semantic.verify(claim.text, passage) for passage in passages]
         contradictions = [result for result in results if result.label == "contradiction"]
         if contradictions:
             strongest = max(contradictions, key=lambda result: result.score)
@@ -314,6 +348,24 @@ def _units_match(left: str, right: str) -> bool:
         "shares": "shares",
     }
     return aliases.get(left.lower(), left.lower()) == aliases.get(right.lower(), right.lower())
+
+
+def _states_value(text: str, value: Decimal) -> bool:
+    """Whether some number in the sentence equals the value at the precision it is written."""
+
+    for match in STATED_NUMBER.finditer(text):
+        digits = match["digits"].replace(",", "")
+        exponent = SCALE_EXPONENTS.get((match["scale"] or "").lower(), 0)
+        half_step = Decimal(5).scaleb(exponent - len(digits.partition(".")[2]) - 1)
+        error = abs(Decimal(digits).scaleb(exponent) - abs(value))
+        sign_flipped = match["minus"] and value > 0
+        if error <= min(half_step, abs(value) * MAX_ROUNDING) and not sign_flipped:
+            return True
+    return False
+
+
+def _numbers(text: str) -> set[str]:
+    return {token for token in tokenize(text) if token[0].isdigit()}
 
 
 def _normalized_text(record: Evidence) -> str:

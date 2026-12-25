@@ -188,3 +188,34 @@ def test_prose_claim_is_rejected_when_the_passage_does_not_carry_it(
 ) -> None:
     result = _verify(text, ClaimType.factual, evidence_ids=(_services_passage().evidence_id,))
     assert result.verdict == verdict
+
+
+@pytest.mark.parametrize(
+    ("text", "verdict"),
+    [
+        ("Net sales were $124.3 billion.", VerificationVerdict.supported),
+        ("Net sales were $124B in the quarter.", VerificationVerdict.supported),
+        ("Net sales were 124,300 million dollars.", VerificationVerdict.supported),
+        ("Net sales was 124300000000 USD.", VerificationVerdict.supported),
+        ("Net sales were $999 billion.", VerificationVerdict.insufficient_evidence),
+        ("Net sales were $124.3 million.", VerificationVerdict.insufficient_evidence),
+        ("Net sales were -$124.3 billion.", VerificationVerdict.insufficient_evidence),
+        ("Net sales set a record.", VerificationVerdict.insufficient_evidence),
+    ],
+)
+def test_numeric_claim_must_state_the_value_that_was_checked(
+    text: str, verdict: VerificationVerdict
+) -> None:
+    assert _verify(text, ClaimType.numeric, **_net_sales()).verdict == verdict
+
+
+def test_prose_claim_cannot_add_a_number_its_evidence_lacks() -> None:
+    evidence_ids = (_services_passage().evidence_id,)
+    result = _verify(
+        "Services revenue increased 45% year over year, supported by continued growth in paid "
+        "subscriptions.",
+        ClaimType.factual,
+        evidence_ids=evidence_ids,
+    )
+    assert result.verdict == VerificationVerdict.insufficient_evidence
+    assert "45" in result.rationale
