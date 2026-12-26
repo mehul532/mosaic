@@ -163,6 +163,15 @@ class PostgresEvidenceStore:
                     changed += 1
         return changed
 
+    def parser_versions(self) -> set[str]:
+        """Return the parsers behind the stored sources, which tell demo from SEC evidence."""
+
+        with self.database.pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT DISTINCT parser_version FROM source_artifacts"
+            ).fetchall()
+        return {str(row["parser_version"]) for row in rows}
+
     def get(self, evidence_id: str) -> Evidence | None:
         with self.database.pool.connection() as connection:
             row = connection.execute(

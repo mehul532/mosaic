@@ -21,6 +21,15 @@ Run the smoke gate with:
 mosaic eval evals/golden/smoke.jsonl --output artifacts/eval-smoke.json
 ```
 
+`golden/claims_v1.json` holds 68 labelled claims about an invented company, 44 of
+them false. Each numeric claim carries the right value, unit and period in its hidden
+fields, so only its sentence can be wrong. The command below prints every mistake and
+fails if a false claim is approved:
+
+```bash
+mosaic eval-claims evals/golden/claims_v1.json
+```
+
 The live retrieval-v1 workflow is documented in the repository README. The
 validator enforces the 19 single-fact, 14 multi-hop, 10 structured-XBRL, and 7
 adversarial allocation across the fixed ten-company basket.

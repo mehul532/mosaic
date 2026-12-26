@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -17,6 +18,7 @@ from mosaic.retrieval.embeddings import (
 from mosaic.retrieval.hybrid import (
     CrossEncoder,
     LexicalCrossEncoder,
+    known_before,
 )
 
 if TYPE_CHECKING:
@@ -60,8 +62,10 @@ class PostgresHybridRetriever:
         query: str,
         top_k: int = 8,
         kinds: Iterable[EvidenceKind] | None = None,
+        as_of: datetime | None = None,
     ) -> list[RetrievalHit]:
         canonical_cik = normalize_cik(company_cik)
+        cutoff = known_before(as_of)
         allowed_kinds = [kind.value for kind in kinds] if kinds is not None else None
         query_embedding = (
             self._embedder.embed_query(query)
@@ -76,6 +80,7 @@ class PostgresHybridRetriever:
             "embedding_model_key": self._embedding_model_key,
             "has_dense_query": has_dense_query,
             "kinds": allowed_kinds,
+            "known_before": cutoff.isoformat() if cutoff else None,
             "candidate_limit": self._candidate_limit,
             "rrf_k": self._rrf_k,
             "lexical_enabled": self._lexical_enabled,
@@ -125,6 +130,12 @@ WITH lexical_candidates AS (
     WHERE company_cik = %(company_cik)s
       AND %(lexical_enabled)s
       AND (%(kinds)s::text[] IS NULL OR kind = ANY(%(kinds)s::text[]))
+      AND (
+          %(known_before)s::text IS NULL
+          OR COALESCE(
+              evidence.body #>> '{source,filed_at}', left(evidence.body ->> 'published_at', 10)
+          ) < %(known_before)s
+      )
       AND textsearch @@ websearch_to_tsquery('english', %(query)s)
     ORDER BY lexical_score DESC, evidence_id
     LIMIT %(candidate_limit)s
@@ -145,6 +156,12 @@ dense_pool AS MATERIALIZED (
     WHERE embeddings.model_key = %(embedding_model_key)s
       AND evidence.company_cik = %(company_cik)s
       AND (%(kinds)s::text[] IS NULL OR evidence.kind = ANY(%(kinds)s::text[]))
+      AND (
+          %(known_before)s::text IS NULL
+          OR COALESCE(
+              evidence.body #>> '{source,filed_at}', left(evidence.body ->> 'published_at', 10)
+          ) < %(known_before)s
+      )
       AND %(has_dense_query)s
 ),
 dense_candidates AS (

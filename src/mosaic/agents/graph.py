@@ -60,6 +60,7 @@ def build_research_graph(
             company_cik=state["company"].cik,
             query=state["request"].question,
             top_k=state["request"].top_k,
+            as_of=state["request"].as_of,
         )
         emit_event("retrieve", "completed", f"{len(hits)} evidence hits")
         return {"retrieval_hits": hits, "evidence_ids": [hit.evidence_id for hit in hits]}
@@ -83,7 +84,7 @@ def build_research_graph(
         prior = [
             verdict
             for verdict in state.get("claim_verdicts", ())
-            if verdict.revision == current_revision - 1
+            if verdict.revision < current_revision
         ]
         memo = provider.write(
             request=state["request"],
@@ -119,6 +120,7 @@ def build_research_graph(
             state["current_claim"],
             company_cik=state["company"].cik,
             revision=state.get("revision_count", 0),
+            company_names=(state["company"].name, state["company"].ticker),
         )
         emit_event("verify_claim", verdict.verdict.value, verdict.claim_id)
         return {"claim_verdicts": [verdict]}

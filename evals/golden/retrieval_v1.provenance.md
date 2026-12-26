@@ -24,6 +24,9 @@ requirements.
   substantively useful.
 - Small slices are noisy: the adversarial and structured categories contain
   seven and ten cases respectively.
+- The frozen corpus also holds the four synthetic `seed-demo` records for Apple
+  (parser version `demo-v1`) among its 96,294. None of them appears in the top
+  five of any committed run.
 
 Accordingly, benchmark results using this manifest are diagnostic and remain
 provisional until an independent reviewer checks the questions, answers, and

@@ -51,6 +51,11 @@ export function ResearchWorkbench() {
     report.claims.find((item) => item.claim.claim_id === selectedClaimId) ??
     visibleClaims[0];
 
+  function showSampleReport() {
+    setReport(demoReport);
+    setSelectedClaimId(demoReport.claims[0].claim.claim_id);
+  }
+
   async function submitResearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
@@ -62,17 +67,22 @@ export function ResearchWorkbench() {
         body: JSON.stringify({ ticker, question }),
       });
       if (!response.ok) {
-        const payload = (await response.json()) as { detail?: string };
-        throw new Error(payload.detail ?? `Research request failed (${response.status}).`);
+        const payload = (await response.json()) as { detail?: unknown };
+        throw new Error(
+          typeof payload.detail === "string"
+            ? payload.detail
+            : `Research request failed (${response.status}).`,
+        );
       }
       const nextReport = (await response.json()) as ResearchReport;
       setReport(nextReport);
       setSelectedClaimId(nextReport.claims[0]?.claim.claim_id ?? "");
     } catch (error) {
+      showSampleReport();
       setConnectionNote(
         error instanceof Error
-          ? `${error.message} Showing the verified local demo instead.`
-          : "The research service is unavailable. Showing the verified local demo instead.",
+          ? `${error.message} Showing the sample report instead.`
+          : "The research service is unavailable. Showing the sample report instead.",
       );
     } finally {
       setIsLoading(false);

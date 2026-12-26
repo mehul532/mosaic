@@ -2,9 +2,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from mosaic.domain.models import ClaimDraft, MemoSection, ResearchLean, SpecialistLens
+
+NO_EVIDENCE = "Insufficient evidence for a grounded conclusion in this lens."
+CLAIM_REMOVED = "A prior claim was removed because its evidence check failed."
+
+
+def evidence_summary(sections: Sequence[MemoSection], question: str) -> str:
+    """The thesis of a memo whose writer offers none that has been checked."""
+
+    supported = sum(not section.insufficient_evidence for section in sections)
+    return (
+        f"The available public evidence supports {supported} of {len(sections)} analytical lenses "
+        f"for the question: {question}"
+    )
 
 
 class AgentDraft(BaseModel):

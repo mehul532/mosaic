@@ -102,7 +102,9 @@ export const demoReport: ResearchReport = {
   ],
   claims,
   predictions: [],
-  warnings: [],
+  warnings: [
+    "Sample report with invented figures. It is not Apple data and no research run produced it.",
+  ],
   metrics: {
     groundedness: 1,
     citation_coverage: 1,

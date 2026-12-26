@@ -62,3 +62,15 @@ test("keeps API, evidence, and insufficiency states in the product surface", asy
   assert.match(css, /@media\s*\(max-width:/);
   assert.doesNotMatch(workbench, /react-loading-skeleton|_sites-preview/);
 });
+
+test("labels the built-in report as a sample and shows it when a request fails", async () => {
+  const html = await (await render()).text();
+  assert.match(html, /Sample report with invented figures/);
+
+  const workbench = await readFile(
+    new URL("../app/research-workbench.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(workbench, /catch \(error\) \{\s+showSampleReport\(\);/);
+  assert.doesNotMatch(workbench, /verified local demo/);
+});

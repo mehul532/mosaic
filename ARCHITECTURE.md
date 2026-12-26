@@ -3,6 +3,9 @@
 Status: accepted for implementation  
 Last updated: 2026-07-16
 
+This is the target design. [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)
+says which parts exist.
+
 ## 1. Goals and invariants
 
 Mosaic produces an auditable equity-research memo from public information. It is

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -48,16 +49,16 @@ def create_app(service: ResearchService | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/v1/research/{run_id}", response_model=ResearchReport)
-    def get_research(run_id: str) -> ResearchReport:
-        report = research_service.run_store.get_report(run_id)
+    def get_research(run_id: UUID) -> ResearchReport:
+        report = research_service.run_store.get_report(str(run_id))
         if report is None:
             raise HTTPException(status_code=404, detail="research run not found")
         return report
 
     @app.get("/v1/research/{run_id}/events", response_model=list[RunEvent])
-    def get_events(run_id: str) -> list[RunEvent]:
-        if research_service.run_store.get_report(run_id) is None:
+    def get_events(run_id: UUID) -> list[RunEvent]:
+        if research_service.run_store.get_report(str(run_id)) is None:
             raise HTTPException(status_code=404, detail="research run not found")
-        return research_service.run_store.list_events(run_id)
+        return research_service.run_store.list_events(str(run_id))
 
     return app

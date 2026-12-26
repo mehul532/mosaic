@@ -13,8 +13,8 @@ npm ci
 NEXT_PUBLIC_MOSAIC_API_URL=http://127.0.0.1:8000 npm run dev
 ```
 
-Without an available API, the page remains usable with the deterministic demo
-report. The Python service permits `http://localhost:3000` by default.
+Without an available API, the page shows a built-in sample report with invented
+figures. The Python service permits `http://localhost:3000` by default.
 
 ## Verification
 
